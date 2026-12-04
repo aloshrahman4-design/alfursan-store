@@ -228,7 +228,11 @@ def main():
     scraped, before, pages = {}, None, 0
     while pages < MAX_PAGES:
         url = f"https://t.me/s/{channel}" + (f"?before={before}" if before else "")
-        page_posts, prev = parse_page(fetch(url))
+        page_html = fetch(url)
+        if os.environ.get("SYNC_DUMP") and pages == 0:
+            i = page_html.find(f"{channel}/7790")
+            log("HTMLDUMP", page_html[i:i+6000].replace("\n", " "))
+        page_posts, prev = parse_page(page_html)
         pages += 1
         if not page_posts:
             break
