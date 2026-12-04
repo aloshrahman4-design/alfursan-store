@@ -230,8 +230,11 @@ def main():
         url = f"https://t.me/s/{channel}" + (f"?before={before}" if before else "")
         page_html = fetch(url)
         if os.environ.get("SYNC_DUMP") and pages == 0:
-            i = page_html.find(f"{channel}/7790")
-            log("HTMLDUMP", page_html[i:i+6000].replace("\n", " "))
+            for k in (7791, 7795, 7799):
+                e = fetch(f"https://t.me/{channel}/{k}?embed=1&mode=tme")
+                j = e.find("tgme_widget_message_bubble")
+                body = re.sub(r"<svg.*?</svg>", "", e[j:j+5000], flags=re.S)
+                log("EMBED", k, re.sub(r"\s+", " ", body)[:1500])
         page_posts, prev = parse_page(page_html)
         pages += 1
         if not page_posts:
