@@ -239,6 +239,10 @@ def main():
         if prev is None or (od and od < since):
             break
         before = prev
+    if os.environ.get("SYNC_DUMP"):
+        for pid in sorted(scraped)[-60:]:
+            p = scraped[pid]
+            log(f"DUMP {pid} {p['date'][:16]} img={len(p['images'])} text={p['text'][:160]!r}")
     if not scraped:
         log(f"Could not read any post from t.me/s/{channel} — is the channel public?")
         return 1

@@ -4,7 +4,12 @@ name: Channel → Store sync
 on:
   schedule:
     - cron: "*/10 * * * *"   # every 10 minutes (GitHub may delay a few minutes)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dump:
+        description: "Print the posts read from the channel (debug)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: ["catalog/config.json", "scripts/sync_channel.py"]
@@ -29,6 +34,8 @@ jobs:
 
       - name: Read channel and update catalog
         run: python scripts/sync_channel.py
+        env:
+          SYNC_DUMP: ${{ github.event.inputs.dump }}
 
       - name: Save changes
         run: |
