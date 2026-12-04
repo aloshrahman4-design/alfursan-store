@@ -32,6 +32,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install image resizer
+        run: pip install -q pillow
+
       - name: Read channel and update catalog
         run: python scripts/sync_channel.py
         env:

@@ -11,8 +11,10 @@ Actions is unlimited for public repositories. Python standard library only.
 Rules:
   * Only posts newer than config "since" are imported (older ones are already
     in Firestore from the old bot).
-  * A post edited in the channel is re-read (text/price update on the site).
-  * A post deleted from the channel disappears from the site.
+  * Photo albums are paired with the text message posted right after them
+    (that is how the channel posts: photos first, then name and price).
+  * Posts from the last few days are re-read on every run, so an edited or
+    deleted post updates on the site too.
   * A post whose text contains #مخفي or #hide is skipped.
 """
 
@@ -31,7 +33,6 @@ IMG_DIR = os.path.join(CATALOG, "img")
 CONFIG_PATH = os.path.join(CATALOG, "config.json")
 PRODUCTS_PATH = os.path.join(CATALOG, "products.json")
 
-MAX_PAGES = 15          # 20 posts per page -> up to ~300 posts per run
 MAX_IMAGES_PER_POST = 10
 UA = "Mozilla/5.0 (compatible; store-catalog-sync/1.0)"
 
@@ -40,6 +41,7 @@ AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "012345678
 CATEGORIES = [
     ("فستان", ["فستان", "فساتين", "دريس"]),
     ("طقم", ["طقم", "اطقم", "أطقم", "سيت"]),
+    ("دشداشة", ["دشداشه", "دشداشة", "دشاديش"]),
     ("تراك", ["تراك", "ترنك", "رياضي"]),
     ("حذاء", ["حذاء", "احذية", "أحذية", "كعب", "سليبر", "شوز", "بوت", "صندل", "نعال"]),
     ("قميص", ["قميص", "بلوز", "بلوزة", "تيشيرت", "تيشرت", "توب"]),
@@ -114,12 +116,16 @@ def parse_page(page_html):
 
 # ─────────────────────── turning a post into a product ───────────────────────
 
-def to_number(raw, has_thousand_word):
+def to_number(raw, suffix):
+    has_thousand_word = bool(suffix and re.search("الف|ألف|آلاف|الاف|k", suffix, re.I))
+    half = bool(suffix and "نص" in suffix)
     raw = raw.translate(AR_DIGITS).replace("٫", ".").replace("،", "").replace(",", "")
     try:
         n = float(raw)
     except ValueError:
         return 0
+    if half:
+        n += 0.5
     if has_thousand_word or n < 1000:
         n *= 1000
     n = int(round(n))
@@ -127,7 +133,7 @@ def to_number(raw, has_thousand_word):
 
 
 NUM = r"(\d+(?:[.,٫]\d+)?)"
-THOUSAND = r"\s*(الف|ألف|آلاف|الاف|k|K)?"
+THOUSAND = r"\s*((?:و\s*نص\s*)?(?:الف|ألف|آلاف|الاف|k|K)|و\s*نص)?"
 
 
 def find_price(text, labels):
@@ -135,7 +141,7 @@ def find_price(text, labels):
     for label in labels:
         m = re.search(label + r"[^\d\n]{0,15}" + NUM + THOUSAND, t)
         if m:
-            n = to_number(m.group(1), bool(m.group(2)))
+            n = to_number(m.group(1), m.group(2) or "")
             if n:
                 return n
     return 0
@@ -147,6 +153,9 @@ def extract_product(post):
         return None
     lines = [l for l in text.split("\n") if l.strip()]
     name = lines[0] if lines else "موديل جديد"
+    cut = re.search(r"\s(فر[يى]\s*سايز|يلبس|قياس|سعر|الدرزن|درزن|بسعر)", name)
+    if cut and cut.start() >= 4:
+        name = name[:cut.start()].strip(" -،,.")
     if len(name) > 90:
         name = name[:90].rsplit(" ", 1)[0] + "…"
     description = " · ".join(lines[1:])[:600]
@@ -158,7 +167,11 @@ def extract_product(post):
     if not price:  # a bare "25 الف" or "25000" anywhere in the post
         m = re.search(NUM + r"\s*(الف|ألف)", text.translate(AR_DIGITS))
         if m:
-            price = to_number(m.group(1), True)
+            price = to_number(m.group(1), "الف")
+    if price and wholesale and price > wholesale / 4:
+        # a typo like "١22 الف" next to a 185 الف dozen: try dropping the stray digit
+        cand = to_number(str(price // 1000)[1:] or "0", "الف")
+        price = cand if cand and wholesale / 14 <= cand <= wholesale / 4 else 0
 
     sizes = []
     if re.search(r"فر[يى]\s*سايز|free\s*size", text, re.I):
@@ -167,47 +180,109 @@ def extract_product(post):
         if s not in sizes:
             sizes.append(s)
 
-    low = text
-    category = "منوعات"
+    category, first_at = "منوعات", len(text) + 1
     for cat, words in CATEGORIES:
-        if any(w in low for w in words):
-            category = cat
-            break
+        for w in words:
+            i = text.find(w)
+            if 0 <= i < first_at:
+                category, first_at = cat, i
 
     return {"name": name, "description": description, "price": price,
             "wholesalePrice": wholesale, "category": category, "sizes": sizes,
             "colors": []}
 
 
-def ext_of(url):
-    m = re.search(r"\.(jpe?g|png|webp)(?:\?|$)", url, re.I)
-    return (m.group(1).lower() if m else "jpg").replace("jpeg", "jpg")
-
-
-def save_images(post_id, urls):
-    paths = []
-    for i, u in enumerate(urls):
-        rel = f"catalog/img/{post_id}_{i}.{ext_of(u)}"
-        full = os.path.join(ROOT, rel)
-        if not os.path.exists(full):
-            try:
-                data = fetch(u, binary=True)
-            except Exception as e:
-                log(f"  ! image {post_id}_{i} failed: {e}")
-                continue
-            with open(full, "wb") as f:
-                f.write(data)
-        paths.append(rel)
-    return paths
-
-
 # ─────────────────────────────────── main ───────────────────────────────────
+
+PAIR_GAP = 20 * 60          # photos and their caption-message within 20 minutes
+MAX_IMAGES = 12             # per product
+NORMAL_LOOKBACK = 4 * 86400 # after the first full import, re-read the last 4 days
+
 
 def parse_dt(s):
     try:
         return datetime.fromisoformat(s.replace("Z", "+00:00"))
     except Exception:
         return None
+
+
+def ts(post):
+    d = parse_dt(post["date"])
+    return d.timestamp() if d else 0
+
+
+def has_price(text):
+    return bool(re.search(r"سعر|الف|ألف|درزن|دزن|مفرد", text))
+
+
+def group_posts(posts):
+    """The channel posts photos as one or more albums WITHOUT text, then a
+    separate text message with name/price. Pair them. Returns a list of
+    (key_post_id, text_post_or_None, [photo posts])."""
+    groups, pending = [], []
+    last_text = None
+
+    def flush_orphans():
+        # photos with no text after them: use the text sent just before them
+        if not pending:
+            return
+        t = last_text if last_text and 0 <= ts(pending[0]) - ts(last_text) <= PAIR_GAP else None
+        groups.append((pending[0]["id"], t, list(pending)))
+        pending.clear()
+
+    for p in posts:
+        if pending and ts(p) - ts(pending[-1]) > PAIR_GAP:
+            flush_orphans()
+        if p["images"] and not p["text"]:
+            pending.append(p)
+        elif p["images"]:                      # photos with their own caption
+            photos = pending + [p]
+            pending.clear()
+            groups.append((photos[0]["id"], p, photos))
+            last_text = p
+        elif p["text"]:                        # text-only message
+            if pending:
+                photos = list(pending)
+                pending.clear()
+                groups.append((photos[0]["id"], p, photos))
+            elif has_price(p["text"]) and not (last_text and last_text["text"] == p["text"]):
+                groups.append((p["id"], p, []))  # a priced post whose photos are missing
+            last_text = p
+    flush_orphans()
+    return groups
+
+
+def shrink(path):
+    """Resize big photos so the site stays fast (Pillow is optional)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    try:
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            im.thumbnail((1000, 1000))
+            im.save(path, "JPEG", quality=78, optimize=True, progressive=True)
+    except Exception as e:
+        log(f"  ! could not resize {path}: {e}")
+
+
+def save_group_images(key, urls):
+    paths = []
+    for i, u in enumerate(urls):
+        rel = f"catalog/img/{key}_{i}.jpg"
+        full = os.path.join(ROOT, rel)
+        if not os.path.exists(full):
+            try:
+                data = fetch(u, binary=True)
+            except Exception as e:
+                log(f"  ! image {key}_{i} failed: {e}")
+                continue
+            with open(full, "wb") as f:
+                f.write(data)
+            shrink(full)
+        paths.append(rel)
+    return paths
 
 
 def main():
@@ -218,77 +293,72 @@ def main():
         log("No channel configured in catalog/config.json — nothing to do.")
         return 0
     since = parse_dt(cfg.get("since") or "1970-01-01T00:00:00+00:00")
+    state_path = os.path.join(CATALOG, "state.json")
+    try:
+        state = json.load(open(state_path, encoding="utf-8"))
+    except Exception:
+        state = {}
+    if state.get("channel") != channel:
+        state = {"channel": channel}
+    full_import = not state.get("imported")
+    stop_at = since if full_import else max(
+        since, datetime.fromtimestamp(time.time() - NORMAL_LOOKBACK, timezone.utc))
 
     try:
         existing = {p["postId"]: p for p in json.load(open(PRODUCTS_PATH, encoding="utf-8"))}
     except Exception:
         existing = {}
+    if full_import:
+        existing = {}
 
-    # 1. read the channel, newest page first, until we pass "since"
+    # 1. read the channel, newest page first, until we pass stop_at
     scraped, before, pages = {}, None, 0
-    while pages < MAX_PAGES:
+    reached = False
+    while pages < (150 if full_import else 10):
         url = f"https://t.me/s/{channel}" + (f"?before={before}" if before else "")
-        page_html = fetch(url)
-        if os.environ.get("SYNC_DUMP") and pages == 0:
-            for k in (7791, 7795, 7799):
-                e = fetch(f"https://t.me/{channel}/{k}?embed=1&mode=tme")
-                j = e.find("tgme_widget_message_bubble")
-                body = re.sub(r"<svg.*?</svg>", "", e[j:j+5000], flags=re.S)
-                log("EMBED", k, re.sub(r"\s+", " ", body)[:1500])
-        page_posts, prev = parse_page(page_html)
+        page_posts, prev = parse_page(fetch(url))
         pages += 1
         if not page_posts:
+            reached = True
             break
         for p in page_posts:
             scraped[p["id"]] = p
-        oldest = min(page_posts, key=lambda p: p["id"])
-        od = parse_dt(oldest["date"])
-        if prev is None or (od and od < since):
+        od = parse_dt(min(page_posts, key=lambda p: p["id"])["date"])
+        if prev is None or (od and od < stop_at):
+            reached = True
             break
         before = prev
-    if os.environ.get("SYNC_DUMP"):
-        for pid in sorted(scraped)[-60:]:
-            p = scraped[pid]
-            log(f"DUMP {pid} {p['date'][:16]} img={len(p['images'])} text={p['text'][:160]!r}")
     if not scraped:
         log(f"Could not read any post from t.me/s/{channel} — is the channel public?")
         return 1
-    lo, hi = min(scraped), max(scraped)
-    log(f"Read {len(scraped)} posts ({pages} pages), ids {lo}..{hi}")
+    posts = sorted(scraped.values(), key=lambda p: p["id"])
+    log(f"Read {len(posts)} posts ({pages} pages), ids {posts[0]['id']}..{posts[-1]['id']}")
+    if os.environ.get("SYNC_DUMP"):
+        for p in posts[-60:]:
+            log(f"DUMP {p['id']} {p['date'][:16]} img={len(p['images'])} text={p['text'][:160]!r}")
 
-    # 2. build products
-    products = dict(existing)
-    for pid, post in scraped.items():
-        d = parse_dt(post["date"])
-        if not post["images"] or (d and d < since):
-            continue
-        info = extract_product(post)
+    # 2. the oldest half hour we read may be cut in the middle of a product:
+    #    keep what we already had for it and rebuild everything newer
+    edge = ts(posts[0]) + 1800
+    window = [p for p in posts if ts(p) > edge and (parse_dt(p["date"]) or since) >= since]
+    lo = window[0]["id"] if window else posts[-1]["id"] + 1
+    products = {k: v for k, v in existing.items() if k < lo}
+
+    for key, text_post, photos in group_posts(window):
+        info = extract_product(text_post or {"text": ""})
         if info is None:
-            products.pop(pid, None)
             continue
-        old = existing.get(pid)
-        if old and old.get("sourceImages") == post["images"]:
-            images = old["images"]
-        else:
-            images = save_images(pid, post["images"])
-        if not images:
-            continue
-        products[pid] = {"postId": pid, "id": f"tg{pid}", **info, "images": images,
-                         "sourceImages": post["images"], "video": "",
-                         "createdAt": post["date"],
-                         "link": f"https://t.me/{channel}/{pid}"}
+        urls = [u for ph in photos for u in ph["images"]][:MAX_IMAGES]
+        images = save_group_images(key, urls)
+        date = (text_post or photos[-1])["date"]
+        products[key] = {"postId": key, "id": f"tg{key}", **info, "images": images,
+                         "video": "", "createdAt": date,
+                         "link": f"https://t.me/{channel}/{(text_post or photos[0])['id']}"}
 
-    # 3. drop posts deleted from the channel (only inside the range we just read)
-    for pid in list(products):
-        if lo <= pid <= hi and pid not in scraped:
-            products.pop(pid)
-            log(f"  - post {pid} was deleted from the channel")
-
-    # 4. remove image files no product uses any more
+    # 3. remove image files no product uses any more
     used = {img for p in products.values() for img in p["images"]}
     for fn in os.listdir(IMG_DIR):
-        rel = f"catalog/img/{fn}"
-        if fn != ".gitkeep" and rel not in used:
+        if fn != ".gitkeep" and f"catalog/img/{fn}" not in used:
             os.remove(os.path.join(IMG_DIR, fn))
 
     out = sorted(products.values(), key=lambda p: p["postId"], reverse=True)
@@ -300,6 +370,10 @@ def main():
         log(f"products.json updated: {len(out)} products")
     else:
         log("No changes.")
+    if full_import and reached:
+        state["imported"] = True
+    with open(state_path, "w", encoding="utf-8") as f:
+        json.dump(state, f)
     return 0
 
 
