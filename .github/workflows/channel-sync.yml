@@ -1,0 +1,48 @@
+name: Channel → Store sync
+
+# Copies new posts from the public Telegram channel to the store, for free.
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may delay a few minutes)
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["catalog/config.json", "scripts/sync_channel.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: channel-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Read channel and update catalog
+        run: python scripts/sync_channel.py
+
+      - name: Save changes
+        run: |
+          git config user.name  "store-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # GitHub pauses scheduled workflows after 60 days without commits:
+          # touch a heartbeat once a month so the sync never stops by itself.
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 2592000 ]; then date -u > catalog/.heartbeat; fi
+          git add -A catalog
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Sync new products from the Telegram channel"
+          for i in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

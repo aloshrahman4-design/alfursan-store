@@ -406,7 +406,36 @@ async function init(){
   }
 }
 
+/* المنتجات القديمة (Firestore) + المنتجات الجديدة من القناة (catalog/products.json).
+   إذا وحدة منهن فشلت، الثانية تنعرض عادي. */
 async function fetchAllProducts(){
+  const [fs, ch] = await Promise.allSettled([fetchFirestoreProducts(), fetchChannelProducts()]);
+  if(fs.status === "rejected" && ch.status === "rejected") throw fs.reason;
+  const all = [...(ch.value || []), ...(fs.value || [])];
+  return all.sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
+}
+
+async function fetchChannelProducts(){
+  const res = await fetch("catalog/products.json?v=" + Math.floor(Date.now()/60000), { cache: "no-store" });
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const list = await res.json();
+  return list.map(p => ({
+    id: String(p.id),
+    name: p.name || "موديل جديد",
+    description: p.description || "",
+    price: Number(p.price) || 0,
+    wholesalePrice: Number(p.wholesalePrice) || 0,
+    category: p.category || "منوعات",
+    sizes: Array.isArray(p.sizes) ? p.sizes : [],
+    colors: Array.isArray(p.colors) ? p.colors : [],
+    images: (p.images || []).map(src => new URL(src, location.href).href),
+    video: "",
+    page: "",
+    createdAt: new Date(p.createdAt).getTime() || 0,
+  }));
+}
+
+async function fetchFirestoreProducts(){
   let docs = [], pageToken = "", guard = 0;
   do{
     const url = API + `?pageSize=300${pageToken ? "&pageToken="+pageToken : ""}`;
@@ -417,7 +446,7 @@ async function fetchAllProducts(){
     pageToken = data.nextPageToken || "";
     guard++;
   }while(pageToken && guard < 5);
-  return docs.map(parseDoc).sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
+  return docs.map(parseDoc);
 }
 
 /* تحويل صيغة Firestore REST إلى كائن بسيط + تنظيف القيم الناقصة */
