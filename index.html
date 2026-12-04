@@ -373,7 +373,7 @@ const PAGE_CONFIG = {
 const PAGE_KEY = new URLSearchParams(location.search).get("page");
 const CURRENT_PAGE = PAGE_CONFIG[PAGE_KEY] || null;
 const WHATSAPP_NUMBER = CURRENT_PAGE ? CURRENT_PAGE.whatsapp : "9647707878933";
-const STORE_NAME = CURRENT_PAGE ? CURRENT_PAGE.name : "مجموعة الفرسان";
+const STORE_NAME = CURRENT_PAGE ? CURRENT_PAGE.name : "أزياء الشيخة والأميرات";
 const FIREBASE_PROJECT = "alfursan-market";
 const COLLECTION = "products";
 const CREATE_ORDER_URL = "https://europe-west1-alfursan-market.cloudfunctions.net/createOrder";
@@ -395,6 +395,8 @@ async function init(){
   if(brandH1) brandH1.textContent = STORE_NAME;
   try{
     PRODUCTS = await fetchAllProducts();
+    pruneCart();
+    updateCartUI();
     if(!PRODUCTS.length){ showEmpty(); return; }
     buildChips();
     render();
@@ -475,7 +477,7 @@ function buildChips(){
   const cats = ["الكل", ...new Set(PRODUCTS.map(p=>p.category))];
   const box = document.getElementById("chips");
   box.innerHTML = cats.map(c =>
-    `<button class="chip ${c===activeCat?'active':''}" onclick="setCat('${c.replace(/'/g,"\\'")}')">${c}</button>`
+    `<button class="chip ${c===activeCat?'active':''}" data-cat="${esc(c)}" onclick="setCat(this.dataset.cat)">${esc(c)}</button>`
   ).join("");
 }
 function setCat(c){ activeCat = c; buildChips(); render(); }
@@ -523,7 +525,7 @@ function render(){
       <div class="media">
         ${media}
         ${isNew ? `<span class="badge-new">جديد ✦</span>` : ""}
-        ${p.video ? `<button class="badge-video" onclick="openVideo('${esc(p.video)}')">▶ شوفي الفيديو</button>` : ""}
+        ${p.video ? `<button class="badge-video" data-video="${esc(p.video)}" onclick="openVideo(this.dataset.video)">▶ شوفي الفيديو</button>` : ""}
       </div>
       <div class="body">
         <span class="cat">${esc(p.category)}</span>
@@ -609,6 +611,14 @@ function changeQty(id, d){
   saveCart(); updateCartUI();
 }
 function removeItem(id){ delete CART[id]; saveCart(); updateCartUI(); }
+/* حذف المنتجات اللي انشالت من المتجر من سلة محفوظة قديمة */
+function pruneCart(){
+  let changed = false;
+  for(const id of Object.keys(CART)){
+    if(!PRODUCTS.some(p=>p.id===id)){ delete CART[id]; changed = true; }
+  }
+  if(changed) saveCart();
+}
 
 function updateCartUI(){
   const count = Object.values(CART).reduce((a,b)=>a+b,0);

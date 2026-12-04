@@ -369,7 +369,7 @@ function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&l
 async function loadRecent(){
   const box = document.getElementById("recentBox");
   try{
-    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/${COLLECTION}?pageSize=12`;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/${COLLECTION}?pageSize=12&orderBy=createdAt%20desc`;
     const res = await fetch(url);
     const data = await res.json();
     const docs = (data.documents || []).map(parseDoc)
