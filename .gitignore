@@ -1,1 +1,2 @@
 .netlify/
+scripts/__pycache__/photo_price.cpython-*.pyc
