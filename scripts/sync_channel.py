@@ -306,7 +306,8 @@ def load_channels(cfg):
             it = {"channel": it}
         name = channel_name(it.get("channel"))
         if name and name not in [c["name"] for c in out]:
-            out.append({"name": name, "since": parse_dt(it.get("since") or "1970-01-01T00:00:00+00:00")})
+            out.append({"name": name, "since": parse_dt(it.get("since") or "1970-01-01T00:00:00+00:00"),
+                        "mode": it.get("mode") or "posts", "category": it.get("category") or "منوعات"})
     for i, c in enumerate(out):
         c["prefix"] = "" if i == 0 else c["name"] + "_"
     return out
@@ -332,9 +333,63 @@ def read_channel(channel, stop_at, full_import):
     return sorted(scraped.values(), key=lambda p: p["id"]), pages, reached
 
 
+PHOTO_KEY = 100  # photo-mode product key = post id * 100 + photo number
+OCR_CACHE = os.path.join(CATALOG, "ocr.json")
+
+
+def fmt_iqd(n):
+    return f"{n:,}"
+
+
+def photo_products(ch, window):
+    """Channels in "photos" mode post a separate model on every photo, with
+    its code and price printed on the picture. Their text messages are only
+    the channel's own contact/booking notice, so they are ignored."""
+    import photo_price
+    try:
+        cache = json.load(open(OCR_CACHE, encoding="utf-8"))
+    except Exception:
+        cache = {}
+    if not photo_price.AVAILABLE:
+        log("  ! tesseract is not installed: photo prices will not be read")
+    products = {}
+    for post in window:
+        if not post["images"] or re.search(r"#(مخفي|hide)", post["text"]):
+            continue
+        paths = save_group_images(f"{ch['prefix']}{post['id']}", post["images"][:MAX_IMAGES])
+        for path in paths:
+            i = int(path.rsplit("_", 1)[1].split(".")[0])
+            fn = os.path.basename(path)
+            if fn not in cache or (photo_price.AVAILABLE and cache[fn].get("unread")):
+                info = photo_price.read_photo(os.path.join(ROOT, path))
+                if not photo_price.AVAILABLE:
+                    info["unread"] = True
+                cache[fn] = info
+            info = cache[fn]
+            key = post["id"] * PHOTO_KEY + i
+            desc = []
+            if info.get("carton"):
+                desc.append(f"سعر الكارتون ({info['pairs']} زوج): {fmt_iqd(info['carton'])} دينار")
+            if info.get("sizes"):
+                desc.append(f"القياسات {info['sizes']}")
+            products[key] = {
+                "postId": key, "id": f"tg{ch['prefix']}{key}", "channel": ch["name"],
+                "name": info.get("code") or "موديل جديد", "description": " · ".join(desc),
+                "price": info.get("pair") or 0, "wholesalePrice": info.get("carton") or 0,
+                "category": ch["category"], "sizes": [info["sizes"]] if info.get("sizes") else [],
+                "colors": [], "images": [path], "video": "", "createdAt": post["date"],
+                "link": f"https://t.me/{ch['name']}/{post['id'] + i}"}
+    with open(OCR_CACHE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, indent=0, sort_keys=True)
+    return products
+
+
 def sync_one(ch, existing, st):
     """Return this channel's products {postId: product}, or None if unreadable."""
     channel, since, prefix = ch["name"], ch["since"], ch["prefix"]
+    if st.get("mode", "posts") != ch["mode"]:  # the way products are made changed: start over
+        st.clear()
+    st["mode"] = ch["mode"]
     full_import = not st.get("imported")
     stop_at = since if full_import else max(
         since, datetime.fromtimestamp(time.time() - NORMAL_LOOKBACK, timezone.utc))
@@ -355,6 +410,12 @@ def sync_one(ch, existing, st):
     edge = ts(posts[0]) + 1800
     window = [p for p in posts if ts(p) > edge and (parse_dt(p["date"]) or since) >= since]
     lo = window[0]["id"] if window else posts[-1]["id"] + 1
+    if ch["mode"] == "photos":
+        products = {k: v for k, v in existing.items() if k // PHOTO_KEY < lo}
+        products.update(photo_products(ch, window))
+        if full_import and reached:
+            st["imported"] = True
+        return products
     products = {k: v for k, v in existing.items() if k < lo}
 
     for key, text_post, photos in group_posts(window):
@@ -419,6 +480,12 @@ def main():
     for fn in os.listdir(IMG_DIR):
         if fn != ".gitkeep" and f"catalog/img/{fn}" not in used:
             os.remove(os.path.join(IMG_DIR, fn))
+    if os.path.exists(OCR_CACHE):
+        cache = json.load(open(OCR_CACHE, encoding="utf-8"))
+        kept = {k: v for k, v in cache.items() if f"catalog/img/{k}" in used}
+        if kept != cache:
+            with open(OCR_CACHE, "w", encoding="utf-8") as f:
+                json.dump(kept, f, ensure_ascii=False, indent=0, sort_keys=True)
 
     out = sorted(all_products, key=lambda p: (p.get("createdAt") or "", p["postId"]), reverse=True)
     new_json = json.dumps(out, ensure_ascii=False, indent=1) + "\n"

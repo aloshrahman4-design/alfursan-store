@@ -21,7 +21,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["catalog/config.json", "scripts/sync_channel.py", ".github/workflows/channel-sync.yml"]
+    paths: ["catalog/config.json", "scripts/sync_channel.py", "scripts/photo_price.py", ".github/workflows/channel-sync.yml"]
 
 permissions:
   contents: write
@@ -62,6 +62,7 @@ jobs:
         name: Prepare
         run: |
           pip install -q pillow
+          sudo apt-get install -y -qq tesseract-ocr >/dev/null || echo "tesseract not installed: photo prices will not be read"
           git config user.name  "store-sync-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
