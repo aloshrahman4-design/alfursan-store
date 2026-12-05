@@ -377,5 +377,68 @@ def main():
     return 0
 
 
+# ──────────────────────── watch mode (near real time) ────────────────────────
+#
+# GitHub runs scheduled workflows very late (sometimes once every few hours),
+# so the workflow instead keeps ONE run alive that checks the channel every
+# minute. Checking is cheap: only the first channel page is read, and a full
+# sync runs only when it changed (or every 15 minutes, to catch edits/deletes).
+
+import hashlib
+import subprocess
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def commit_and_push():
+    last = int(git("log", "-1", "--format=%ct").stdout.strip() or 0)
+    if time.time() - last > 30 * 86400:  # keep the repo "active" for GitHub
+        with open(os.path.join(CATALOG, ".heartbeat"), "w") as f:
+            f.write(datetime.now(timezone.utc).isoformat() + "\n")
+    git("add", "-A", "catalog")
+    if git("diff", "--cached", "--quiet").returncode == 0:
+        return
+    git("commit", "-q", "-m", "Sync new products from the Telegram channel")
+    for _ in range(5):
+        if git("pull", "--rebase", "-q", "origin", "main").returncode == 0 and \
+           git("push", "-q", "origin", "HEAD:main").returncode == 0:
+            log("  pushed to the site")
+            return
+        git("rebase", "--abort")
+        time.sleep(5)
+    log("  ! push failed, will retry next round")
+
+
+def first_page_signature(channel):
+    posts, _ = parse_page(fetch(f"https://t.me/s/{channel}"))
+    raw = json.dumps([(p["id"], p["text"], p["images"]) for p in posts], ensure_ascii=False)
+    return hashlib.sha1(raw.encode()).hexdigest()
+
+
+def watch(minutes, every=60, full_every=15 * 60):
+    cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
+    channel = re.sub(r"^https?://t\.me/(s/)?", "", (cfg.get("channel") or "").strip().lstrip("@")).strip("/")
+    if not channel:
+        return main()
+    end = time.time() + minutes * 60
+    last_sig, last_full = None, 0.0
+    while time.time() < end:
+        try:
+            sig = first_page_signature(channel)
+            if sig != last_sig or time.time() - last_full > full_every:
+                log(datetime.now(timezone.utc).strftime("%H:%M:%S"), "channel changed" if sig != last_sig else "periodic check")
+                main()
+                commit_and_push()
+                last_sig, last_full = sig, time.time()
+        except Exception as e:
+            log("  ! round failed:", e)
+        time.sleep(every)
+    return 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[1] == "--watch":
+        sys.exit(watch(float(sys.argv[2])))
     sys.exit(main())
