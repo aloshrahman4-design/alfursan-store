@@ -1,4 +1,4 @@
-"""Sync a PUBLIC Telegram channel into catalog/products.json — no bot, no token.
+"""Sync one or more PUBLIC Telegram channels into catalog/products.json — no bot, no token.
 
 Reads the channel's public web preview (https://t.me/s/<channel>), turns every
 post that has photos into a store product, downloads its photos into
@@ -9,7 +9,9 @@ Runs from .github/workflows/channel-sync.yml every few minutes. Free: GitHub
 Actions is unlimited for public repositories. Python standard library only.
 
 Rules:
-  * Only posts newer than config "since" are imported (older ones are already
+  * Channels are listed in catalog/config.json under "channels"; each has
+    its own "since" date.
+  * Only posts newer than a channel's "since" are imported (older ones are already
     in Firestore from the old bot).
   * Photo albums are paired with the text message posted right after them
     (that is how the channel posts: photos first, then name and price).
@@ -285,35 +287,34 @@ def save_group_images(key, urls):
     return paths
 
 
-def main():
-    cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
-    channel = (cfg.get("channel") or "").strip().lstrip("@")
-    channel = re.sub(r"^https?://t\.me/(s/)?", "", channel).strip("/")
-    if not channel:
-        log("No channel configured in catalog/config.json — nothing to do.")
-        return 0
-    since = parse_dt(cfg.get("since") or "1970-01-01T00:00:00+00:00")
-    state_path = os.path.join(CATALOG, "state.json")
-    try:
-        state = json.load(open(state_path, encoding="utf-8"))
-    except Exception:
-        state = {}
-    if state.get("channel") != channel:
-        state = {"channel": channel}
-    full_import = not state.get("imported")
-    stop_at = since if full_import else max(
-        since, datetime.fromtimestamp(time.time() - NORMAL_LOOKBACK, timezone.utc))
+def channel_name(raw):
+    raw = (raw or "").strip().lstrip("@")
+    return re.sub(r"^https?://t\.me/(s/)?", "", raw).strip("/")
 
-    try:
-        existing = {p["postId"]: p for p in json.load(open(PRODUCTS_PATH, encoding="utf-8"))}
-    except Exception:
-        existing = {}
-    if full_import:
-        existing = {}
 
-    # 1. read the channel, newest page first, until we pass stop_at
-    scraped, before, pages = {}, None, 0
-    reached = False
+def load_channels(cfg):
+    """config.json: {"channels": [{"channel": "...", "since": "..."}, ...]}
+    (the old single {"channel", "since"} form still works). The FIRST channel
+    keeps the original ids/file names (tg<post>, <post>_<i>.jpg); every other
+    channel is prefixed with its name so post numbers never collide."""
+    items = cfg.get("channels")
+    if not items:
+        items = [{"channel": cfg.get("channel"), "since": cfg.get("since")}]
+    out = []
+    for it in items:
+        if isinstance(it, str):
+            it = {"channel": it}
+        name = channel_name(it.get("channel"))
+        if name and name not in [c["name"] for c in out]:
+            out.append({"name": name, "since": parse_dt(it.get("since") or "1970-01-01T00:00:00+00:00")})
+    for i, c in enumerate(out):
+        c["prefix"] = "" if i == 0 else c["name"] + "_"
+    return out
+
+
+def read_channel(channel, stop_at, full_import):
+    """Read the channel newest page first until we pass stop_at."""
+    scraped, before, pages, reached = {}, None, 0, False
     while pages < (150 if full_import else 10):
         url = f"https://t.me/s/{channel}" + (f"?before={before}" if before else "")
         page_posts, prev = parse_page(fetch(url))
@@ -328,17 +329,29 @@ def main():
             reached = True
             break
         before = prev
-    if not scraped:
-        log(f"Could not read any post from t.me/s/{channel} — is the channel public?")
-        return 1
-    posts = sorted(scraped.values(), key=lambda p: p["id"])
-    log(f"Read {len(posts)} posts ({pages} pages), ids {posts[0]['id']}..{posts[-1]['id']}")
+    return sorted(scraped.values(), key=lambda p: p["id"]), pages, reached
+
+
+def sync_one(ch, existing, st):
+    """Return this channel's products {postId: product}, or None if unreadable."""
+    channel, since, prefix = ch["name"], ch["since"], ch["prefix"]
+    full_import = not st.get("imported")
+    stop_at = since if full_import else max(
+        since, datetime.fromtimestamp(time.time() - NORMAL_LOOKBACK, timezone.utc))
+    if full_import:
+        existing = {}
+
+    posts, pages, reached = read_channel(channel, stop_at, full_import)
+    if not posts:
+        log(f"[{channel}] could not read any post from t.me/s/{channel} — is the channel public?")
+        return None
+    log(f"[{channel}] read {len(posts)} posts ({pages} pages), ids {posts[0]['id']}..{posts[-1]['id']}")
     if os.environ.get("SYNC_DUMP"):
         for p in posts[-60:]:
-            log(f"DUMP {p['id']} {p['date'][:16]} img={len(p['images'])} text={p['text'][:160]!r}")
+            log(f"DUMP {channel} {p['id']} {p['date'][:16]} img={len(p['images'])} text={p['text'][:160]!r}")
 
-    # 2. the oldest half hour we read may be cut in the middle of a product:
-    #    keep what we already had for it and rebuild everything newer
+    # the oldest half hour we read may be cut in the middle of a product:
+    # keep what we already had for it and rebuild everything newer
     edge = ts(posts[0]) + 1800
     window = [p for p in posts if ts(p) > edge and (parse_dt(p["date"]) or since) >= since]
     lo = window[0]["id"] if window else posts[-1]["id"] + 1
@@ -349,19 +362,65 @@ def main():
         if info is None:
             continue
         urls = [u for ph in photos for u in ph["images"]][:MAX_IMAGES]
-        images = save_group_images(key, urls)
+        images = save_group_images(f"{prefix}{key}", urls)
         date = (text_post or photos[-1])["date"]
-        products[key] = {"postId": key, "id": f"tg{key}", **info, "images": images,
-                         "video": "", "createdAt": date,
+        products[key] = {"postId": key, "id": f"tg{prefix}{key}", "channel": channel,
+                         **info, "images": images, "video": "", "createdAt": date,
                          "link": f"https://t.me/{channel}/{(text_post or photos[0])['id']}"}
+    if full_import and reached:
+        st["imported"] = True
+    return products
 
-    # 3. remove image files no product uses any more
-    used = {img for p in products.values() for img in p["images"]}
+
+def main():
+    cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
+    channels = load_channels(cfg)
+    if not channels:
+        log("No channel configured in catalog/config.json — nothing to do.")
+        return 0
+    state_path = os.path.join(CATALOG, "state.json")
+    try:
+        state = json.load(open(state_path, encoding="utf-8"))
+    except Exception:
+        state = {}
+    if "channels" not in state:  # old single-channel state file
+        old = {state["channel"]: {"imported": bool(state.get("imported"))}} if state.get("channel") else {}
+        state = {"channels": old}
+
+    try:
+        old_list = json.load(open(PRODUCTS_PATH, encoding="utf-8"))
+    except Exception:
+        old_list = []
+    by_channel = {}
+    for p in old_list:
+        by_channel.setdefault(p.get("channel") or channels[0]["name"], {})[p["postId"]] = p
+
+    all_products, ok = [], 0
+    for ch in channels:
+        st = state["channels"].setdefault(ch["name"], {})
+        try:
+            got = sync_one(ch, by_channel.get(ch["name"], {}), st)
+        except Exception as e:
+            log(f"[{ch['name']}] ! failed: {e}")
+            got = None
+        if got is None:  # keep what we had, so one bad channel never empties the site
+            got = by_channel.get(ch["name"], {})
+        else:
+            ok += 1
+        for p in got.values():
+            p.setdefault("channel", ch["name"])
+        all_products.extend(got.values())
+    state["channels"] = {c["name"]: state["channels"][c["name"]] for c in channels}
+    if not ok:
+        return 1
+
+    # remove image files no product uses any more
+    used = {img for p in all_products for img in p["images"]}
     for fn in os.listdir(IMG_DIR):
         if fn != ".gitkeep" and f"catalog/img/{fn}" not in used:
             os.remove(os.path.join(IMG_DIR, fn))
 
-    out = sorted(products.values(), key=lambda p: p["postId"], reverse=True)
+    out = sorted(all_products, key=lambda p: (p.get("createdAt") or "", p["postId"]), reverse=True)
     new_json = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
     old_json = open(PRODUCTS_PATH, encoding="utf-8").read() if os.path.exists(PRODUCTS_PATH) else ""
     if new_json != old_json:
@@ -370,10 +429,8 @@ def main():
         log(f"products.json updated: {len(out)} products")
     else:
         log("No changes.")
-    if full_import and reached:
-        state["imported"] = True
     with open(state_path, "w", encoding="utf-8") as f:
-        json.dump(state, f)
+        json.dump(state, f, ensure_ascii=False)
     return 0
 
 
@@ -411,22 +468,28 @@ def commit_and_push():
     log("  ! push failed, will retry next round")
 
 
-def first_page_signature(channel):
-    posts, _ = parse_page(fetch(f"https://t.me/s/{channel}"))
-    raw = json.dumps([(p["id"], p["text"], p["images"]) for p in posts], ensure_ascii=False)
+def first_page_signature(channels):
+    sig = []
+    for ch in channels:
+        try:
+            posts, _ = parse_page(fetch(f"https://t.me/s/{ch}"))
+        except Exception as e:
+            posts = [{"id": 0, "text": f"error {e}", "images": []}]
+        sig.append([(p["id"], p["text"], p["images"]) for p in posts])
+    raw = json.dumps(sig, ensure_ascii=False)
     return hashlib.sha1(raw.encode()).hexdigest()
 
 
 def watch(minutes, every=60, full_every=15 * 60):
     cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
-    channel = re.sub(r"^https?://t\.me/(s/)?", "", (cfg.get("channel") or "").strip().lstrip("@")).strip("/")
-    if not channel:
+    channels = [c["name"] for c in load_channels(cfg)]
+    if not channels:
         return main()
     end = time.time() + minutes * 60
     last_sig, last_full = None, 0.0
     while time.time() < end:
         try:
-            sig = first_page_signature(channel)
+            sig = first_page_signature(channels)
             if sig != last_sig or time.time() - last_full > full_every:
                 log(datetime.now(timezone.utc).strftime("%H:%M:%S"), "channel changed" if sig != last_sig else "periodic check")
                 main()
