@@ -58,6 +58,7 @@ def _coloured_box(rgb):
     return box if hist[255] > 0.01 * rgb.width * rgb.height else None
 
 
+MAX_PAIR = 25000  # no pair in these channels costs more; a bigger reading is a misread
 QTYS = {6, 8, 10, 12, 15, 16, 18, 20, 24, 30, 36}
 
 
@@ -78,14 +79,19 @@ def _strip_format(text):
         if not size or not re.fullmatch(r"\d{2}-\d{2}", seg):
             continue
         q_seg, p_seg = parts[i + 1], parts[i + 2]
-        if not (q_seg.isdigit() and p_seg.isdigit() and len(q_seg) >= 2 and len(p_seg) >= 2):
+        pm = re.search(r"(\d{1,3})(\.5)?$", p_seg)
+        if not (q_seg.isdigit() and pm and len(q_seg) >= 2):
             return None
         q = int(q_seg[-2:])
-        price = int(p_seg[-3:]) if len(p_seg) >= 3 and int(p_seg[-3:]) >= 100 else int(p_seg[-2:])
+        digits = pm.group(1)
+        price = int(digits) if int(digits) >= 100 or len(digits) < 3 else int(digits[-2:])
         if q not in QTYS or not 50 <= price <= 999:
             return None
-        total = price * 1000
-        return {"carton": total, "pairs": q, "pair": int(round(total / q / 250.0) * 250), "sizes": size}
+        total = price * 1000 + (500 if pm.group(2) else 0)
+        per = total / q
+        if not 1500 <= per <= MAX_PAIR:
+            return None
+        return {"carton": total, "pairs": q, "pair": int(round(per / 250.0) * 250), "sizes": size}
     return None
 
 
@@ -98,7 +104,7 @@ def _labels_format(text):
     if carton < pair:
         carton, pair = pair, carton
     def ok(c, p):
-        return p >= 500 and c % 1000 == 0 and p % 250 == 0 and 15 <= c / p <= 32
+        return 500 <= p <= MAX_PAIR and c % 1000 == 0 and p % 250 == 0 and 15 <= c / p <= 32
     if not ok(carton, pair):
         pair = int(str(pair)[1:] or 0)          # a stray digit stuck in front
         if not ok(carton, pair):
@@ -139,13 +145,23 @@ def read_photo(path):
             band = rgb.crop((0, int(h * start), w, h))
             yield _white_text_mask(band.resize((band.width * 3, band.height * 3), Image.LANCZOS))
 
-    for img in views():
+    # A price is trusted only when two DIFFERENT crops of the photo read the
+    # same numbers: a single reading is sometimes off (164 read as 647).
+    seen = {}
+    for n, img in enumerate(views()):
         for psm in ("7", "6", "11"):
-            text = " ".join(_ocr(img, psm, "0123456789,|-").split())
+            text = " ".join(_ocr(img, psm, "0123456789.,|-").split())
             found = _strip_format(text) or _labels_format(text)
-            if found:
+            if not found:
+                continue
+            key = (found["carton"], found["pair"])
+            if key in seen and seen[key][0] != n:
                 out.update(found)
+                if not found["sizes"]:
+                    out["sizes"] = seen[key][1]["sizes"]
                 return out
+            seen.setdefault(key, (n, found))
+            break  # one reading per crop
     return out
 
 
