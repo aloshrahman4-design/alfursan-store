@@ -1,7 +1,7 @@
-/* نَدى service worker: the shop opens instantly and still works offline.
+/* منتجات الأميرات service worker: the shop opens instantly and still works offline.
    Pages and the product list: network first (always fresh), cache as fallback.
    Product photos, fonts, icons: cache first (they never change). */
-const V = "nada-v1";
+const V = "ameerat-v2";
 const SHELL = ["./", "index.html", "assets/app.css", "assets/app.js", "assets/icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {

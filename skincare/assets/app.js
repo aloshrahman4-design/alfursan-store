@@ -1,5 +1,5 @@
 /* ═════════════════════════════════════════════════════════════════════════
-   نَدى — skincare store
+   منتجات الأميرات — skincare store
    Products come from catalog/products.json, which the GitHub workflow
    (.github/workflows/skincare-sync.yml) fills from the Telegram channel.
    Store settings (name, WhatsApp, delivery fee…) live in catalog/config.json.
@@ -115,7 +115,7 @@ const GOVS = ["بغداد", "البصرة", "نينوى", "أربيل", "الن�
 /* ───────────────────────── state ───────────────────────── */
 
 let STORE = {
-  name: "نَدى", nameLatin: "NADA", tagline: "عناية أصلية بالبشرة · توصيل لكل العراق",
+  name: "منتجات الأميرات", nameLatin: "AMEERAT", tagline: "عناية أصلية بالبشرة · توصيل لكل العراق",
   whatsapp: "", telegram: "", instagram: "", deliveryFee: 5000, freeShippingFrom: 50000, newDays: 4,
 };
 let CAT_ORDER = [];

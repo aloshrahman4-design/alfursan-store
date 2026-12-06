@@ -1,5 +1,5 @@
 /* ═════════════════════════════════════════════════════════════
-   نَدى — متجر العناية بالبشرة
+   منتجات الأميرات — متجر العناية بالبشرة
    Two themes: "الصباح" (light, default) and "المساء" (dark).
    ═════════════════════════════════════════════════════════════ */
 :root{
@@ -559,3 +559,15 @@ footer a:hover{opacity:1}
   .row2{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.reveal{opacity:1;transform:none}}
+/* small phones (320–400px): the store name is long, so the header tightens up */
+@media(max-width:400px){
+  .wrap{padding:0 14px}
+  .top-row{gap:6px}
+  .logo{flex-shrink:1;min-width:0;gap:7px}
+  .logo-mark{width:32px;height:32px}
+  .logo-txt{min-width:0}
+  .logo-txt b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .logo-txt small{letter-spacing:.2em;font-size:.62rem}
+  .icons{gap:0;margin-inline-start:auto}
+  .icon-btn{width:40px;height:40px}
+}
