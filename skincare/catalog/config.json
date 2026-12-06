@@ -4,13 +4,15 @@
     "nameLatin": "NADA",
     "tagline": "عناية أصلية بالبشرة · توصيل لكل العراق",
     "whatsapp": "",
-    "telegram": "",
+    "telegram": "fursanalyaqut",
     "instagram": "",
     "deliveryFee": 5000,
     "freeShippingFrom": 50000,
     "newDays": 4
   },
-  "channels": [],
+  "channels": [
+    {"channel": "fursanalyaqut", "since": "2026-11-01T00:00:00+00:00"}
+  ],
   "defaultCategory": "عناية",
   "categories": [
     ["واقي شمس", ["واقي", "صن بلوك", "سن بلوك", "sunscreen", "sunblock", "spf", "uv "]],
