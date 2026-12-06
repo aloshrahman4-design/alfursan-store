@@ -30,7 +30,12 @@ import urllib.request
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CATALOG = os.path.join(ROOT, "catalog")
+# SYNC_SITE picks which store folder to sync: "" is the clothes/wholesale store
+# at the repo root, "skincare" is the skincare store in skincare/. Every path
+# below (and every image path written into products.json) is relative to it.
+SITE = os.environ.get("SYNC_SITE", "").strip("/")
+SITE_DIR = os.path.join(ROOT, SITE) if SITE else ROOT
+CATALOG = os.path.join(SITE_DIR, "catalog")
 IMG_DIR = os.path.join(CATALOG, "img")
 CONFIG_PATH = os.path.join(CATALOG, "config.json")
 PRODUCTS_PATH = os.path.join(CATALOG, "products.json")
@@ -149,6 +154,18 @@ def find_price(text, labels):
     return 0
 
 
+DEFAULT_CATEGORY = "منوعات"
+
+
+def set_categories(cfg):
+    """A store may list its own categories in config.json:
+    "categories": [["سيروم", ["سيروم", "serum"]], ...], "defaultCategory": "..."."""
+    global CATEGORIES, DEFAULT_CATEGORY
+    if cfg.get("categories"):
+        CATEGORIES = [(c[0], list(c[1])) for c in cfg["categories"]]
+    DEFAULT_CATEGORY = cfg.get("defaultCategory") or DEFAULT_CATEGORY
+
+
 def extract_product(post):
     text = post["text"]
     if re.search(r"#(مخفي|hide)", text):
@@ -170,6 +187,10 @@ def extract_product(post):
         m = re.search(NUM + r"\s*(الف|ألف)", text.translate(AR_DIGITS))
         if m:
             price = to_number(m.group(1), "الف")
+    if not price and not wholesale:  # "25000 دينار" / "25,000 د.ع"
+        m = re.search(r"(\d{1,3}(?:[,،]\d{3})+|\d{4,7})\s*(?:دينار|د\.?\s*ع|IQD)", text.translate(AR_DIGITS), re.I)
+        if m:
+            price = to_number(m.group(1), "")
     if price and wholesale and price > wholesale / 4:
         # a typo like "١22 الف" next to a 185 الف dozen: try dropping the stray digit
         cand = to_number(str(price // 1000)[1:] or "0", "الف")
@@ -182,10 +203,11 @@ def extract_product(post):
         if s not in sizes:
             sizes.append(s)
 
-    category, first_at = "منوعات", len(text) + 1
+    category, first_at = DEFAULT_CATEGORY, len(text) + 1
+    low = text.lower()
     for cat, words in CATEGORIES:
         for w in words:
-            i = text.find(w)
+            i = low.find(w.lower())
             if 0 <= i < first_at:
                 category, first_at = cat, i
 
@@ -273,7 +295,7 @@ def save_group_images(key, urls):
     paths = []
     for i, u in enumerate(urls):
         rel = f"catalog/img/{key}_{i}.jpg"
-        full = os.path.join(ROOT, rel)
+        full = os.path.join(SITE_DIR, rel)
         if not os.path.exists(full):
             try:
                 data = fetch(u, binary=True)
@@ -293,6 +315,7 @@ def channel_name(raw):
 
 
 def load_channels(cfg):
+    set_categories(cfg)
     """config.json: {"channels": [{"channel": "...", "since": "..."}, ...]}
     (the old single {"channel", "since"} form still works). The FIRST channel
     keeps the original ids/file names (tg<post>, <post>_<i>.jpg); every other
@@ -307,7 +330,7 @@ def load_channels(cfg):
         name = channel_name(it.get("channel"))
         if name and name not in [c["name"] for c in out]:
             out.append({"name": name, "since": parse_dt(it.get("since") or "1970-01-01T00:00:00+00:00"),
-                        "mode": it.get("mode") or "posts", "category": it.get("category") or "منوعات"})
+                        "mode": it.get("mode") or "posts", "category": it.get("category") or DEFAULT_CATEGORY})
     for i, c in enumerate(out):
         c["prefix"] = "" if i == 0 else c["name"] + "_"
     return out
@@ -361,7 +384,7 @@ def photo_products(ch, window):
             i = int(path.rsplit("_", 1)[1].split(".")[0])
             fn = os.path.basename(path)
             if fn not in cache or (photo_price.AVAILABLE and cache[fn].get("unread")):
-                info = photo_price.read_photo(os.path.join(ROOT, path))
+                info = photo_price.read_photo(os.path.join(SITE_DIR, path))
                 if not photo_price.AVAILABLE:
                     info["unread"] = True
                 cache[fn] = info
@@ -437,7 +460,7 @@ def main():
     cfg = json.load(open(CONFIG_PATH, encoding="utf-8"))
     channels = load_channels(cfg)
     if not channels:
-        log("No channel configured in catalog/config.json — nothing to do.")
+        log(f"No channel configured in {os.path.relpath(CONFIG_PATH, ROOT)} — nothing to do.")
         return 0
     state_path = os.path.join(CATALOG, "state.json")
     try:
@@ -478,7 +501,7 @@ def main():
     # remove image files no product uses any more
     used = {img for p in all_products for img in p["images"]}
     for fn in os.listdir(IMG_DIR):
-        if fn != ".gitkeep" and f"catalog/img/{fn}" not in used:
+        if fn != ".gitkeep" and f"catalog/img/{fn}" not in used:  # paths are relative to SITE_DIR
             os.remove(os.path.join(IMG_DIR, fn))
     if os.path.exists(OCR_CACHE):
         cache = json.load(open(OCR_CACHE, encoding="utf-8"))
@@ -521,10 +544,10 @@ def commit_and_push():
     if time.time() - last > 30 * 86400:  # keep the repo "active" for GitHub
         with open(os.path.join(CATALOG, ".heartbeat"), "w") as f:
             f.write(datetime.now(timezone.utc).isoformat() + "\n")
-    git("add", "-A", "catalog")
+    git("add", "-A", os.path.relpath(CATALOG, ROOT))
     if git("diff", "--cached", "--quiet").returncode == 0:
         return
-    git("commit", "-q", "-m", "Sync new products from the Telegram channel")
+    git("commit", "-q", "-m", "Sync new products from the Telegram channel" + (f" ({SITE})" if SITE else ""))
     for _ in range(5):
         if git("pull", "--rebase", "-q", "origin", "main").returncode == 0 and \
            git("push", "-q", "origin", "HEAD:main").returncode == 0:

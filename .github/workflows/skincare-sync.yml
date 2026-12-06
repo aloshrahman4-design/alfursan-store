@@ -1,0 +1,88 @@
+name: Skincare channel → skincare store sync
+
+# Same always-on watcher as channel-sync.yml, but for the skincare store in
+# skincare/ (channels are listed in skincare/catalog/config.json). While no
+# channel is listed there, every run exits at once and starts nothing.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      dump:
+        description: "Print the posts read from the channel (debug, one run only)"
+        required: false
+        default: ""
+      takeover:
+        description: "Replace the running watcher (used by the chain itself)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["skincare/catalog/config.json", "scripts/sync_channel.py", ".github/workflows/skincare-sync.yml"]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WF: skincare-sync.yml
+      SYNC_SITE: skincare
+    steps:
+      - name: Only one watcher at a time
+        id: gate
+        run: |
+          others=$(gh api "repos/${{ github.repository }}/actions/workflows/$WF/runs?status=in_progress&per_page=20" \
+                    --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }}) | .id] | join(\" \")")
+          if [ "${{ github.event_name }}" = "push" ] || [ -n "${{ github.event.inputs.takeover }}" ]; then
+            for id in $others; do gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true; done
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          elif [ -n "$others" ] && [ -z "${{ github.event.inputs.dump }}" ]; then
+            echo "A watcher is already running ($others) — nothing to do."
+            echo "run=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.gate.outputs.run == 'yes'
+        uses: actions/checkout@v4
+
+      - if: steps.gate.outputs.run == 'yes'
+        name: Is a channel configured?
+        id: cfg
+        run: |
+          n=$(python3 -c "import json;print(len([c for c in json.load(open('skincare/catalog/config.json')).get('channels',[]) if (c.get('channel') if isinstance(c,dict) else c)]))")
+          echo "Channels configured: $n"
+          if [ "$n" = "0" ]; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.cfg.outputs.run == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - if: steps.cfg.outputs.run == 'yes'
+        name: Prepare
+        run: |
+          pip install -q pillow
+          git config user.name  "store-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - if: steps.cfg.outputs.run == 'yes' && github.event.inputs.dump != ''
+        name: One debug run
+        env:
+          SYNC_DUMP: "1"
+        run: python scripts/sync_channel.py
+
+      - if: steps.cfg.outputs.run == 'yes' && github.event.inputs.dump == ''
+        name: Watch the channel (checks every minute)
+        run: python -u scripts/sync_channel.py --watch 330
+
+      - if: steps.cfg.outputs.run == 'yes' && github.event.inputs.dump == '' && !cancelled()
+        name: Start the next watcher
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/$WF/dispatches" \
+            -f ref=main -f "inputs[takeover]=1"

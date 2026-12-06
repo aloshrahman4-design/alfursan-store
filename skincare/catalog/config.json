@@ -1,0 +1,30 @@
+{
+  "store": {
+    "name": "نَدى",
+    "nameLatin": "NADA",
+    "tagline": "عناية أصلية بالبشرة · توصيل لكل العراق",
+    "whatsapp": "",
+    "telegram": "",
+    "instagram": "",
+    "deliveryFee": 5000,
+    "freeShippingFrom": 50000,
+    "newDays": 4
+  },
+  "channels": [],
+  "defaultCategory": "عناية",
+  "categories": [
+    ["واقي شمس", ["واقي", "صن بلوك", "سن بلوك", "sunscreen", "sunblock", "spf", "uv "]],
+    ["غسول", ["غسول", "منظف", "جل منظف", "رغوة", "cleanser", "cleansing", "face wash", "foam", "ميسيلار", "micellar", "moussant", "nettoyant", "wash"]],
+    ["تونر", ["تونر", "toner", "تونيك", "essence", "إسنس", "اسنس"]],
+    ["سيروم", ["سيروم", "سيرم", "serum", "ampoule", "امبول", "أمبول"]],
+    ["مرطب", ["مرطب", "كريم", "moisturizer", "moisturiser", "cream", "lotion", "لوشن", "جل مائي"]],
+    ["ماسك", ["ماسك", "قناع", "mask", "باتش", "patch"]],
+    ["مقشر", ["مقشر", "تقشير", "سكراب", "peeling", "peel", "exfoli", "scrub"]],
+    ["عناية العيون", ["محيط العين", "حول العين", "هالات", "eye cream", "eye"]],
+    ["الشفاه", ["شفاه", "شفايف", "lip", "مرطب شفاه"]],
+    ["الجسم", ["جسم", "body", "يدين", "hand cream", "قدم"]],
+    ["الشعر", ["شعر", "شامبو", "بلسم", "shampoo", "hair", "conditioner"]],
+    ["مكياج", ["مكياج", "فاونديشن", "كونسيلر", "بودرة", "ماسكارا", "روج", "foundation", "concealer", "mascara", "blush"]],
+    ["عطور", ["عطر", "بخاخ", "perfume", "mist", "مست"]]
+  ]
+}
