@@ -92,6 +92,7 @@ const CAT_META = {
   "ماسك": { ic: "c-mask", step: "عناية أسبوعية", use: ["١–٢ مرة بالأسبوع على وجه نظيف", "اتركيه حسب التعليمات ثم اشطفي أو ربتي الباقي"] },
   "مقشر": { ic: "c-scrub", step: "تقشير", use: ["١–٣ مرات بالأسبوع بالليل فقط", "لا تستخدميه بنفس ليلة الريتينول", "واقي الشمس ضروري باليوم الثاني"] },
   "عناية العيون": { ic: "c-eye", step: "محيط العين", use: ["كمية صغيرة جداً بإصبع البنصر", "طبطبي حول العين بدون فرك"] },
+  "بكجات وعروض": { ic: "c-care", use: ["كل قطعة بالبكج تُستخدم حسب طريقتها — اسألينا على واتساب إذا محتارة"] },
   "الشفاه": { ic: "c-lip", use: ["على شفايف نظيفة وجافة، وجدديه وقت ما تحتاجين"] },
   "الجسم": { ic: "c-body", use: ["على بشرة رطبة بعد الشاور لأفضل امتصاص"] },
   "الشعر": { ic: "c-hair", use: ["حسب التعليمات المكتوبة على العبوة"] },
@@ -160,7 +161,8 @@ async function boot() {
 
 function enrich(raw) {
   if (!raw || !raw.id) return null;
-  const name = String(raw.name || "منتج جديد").trim();
+  // channel posts decorate names with emojis (💕 … 💕): keep them out of the product name
+  const name = String(raw.name || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+|[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/gu, "").trim() || "منتج جديد";
   const description = String(raw.description || "").trim();
   const text = norm(name + " " + description);
   const brand = BRANDS.find(b => has(text, b.keys));

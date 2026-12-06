@@ -15,6 +15,7 @@
   ],
   "defaultCategory": "عناية",
   "categories": [
+    ["بكجات وعروض", ["بكج", "باكج", "بكيج", "مكس", "عرض", "package", "bundle"]],
     ["واقي شمس", ["واقي", "صن بلوك", "سن بلوك", "sunscreen", "sunblock", "spf", "uv "]],
     ["غسول", ["غسول", "منظف", "جل منظف", "رغوة", "cleanser", "cleansing", "face wash", "foam", "ميسيلار", "micellar", "moussant", "nettoyant", "wash"]],
     ["تونر", ["تونر", "toner", "تونيك", "essence", "إسنس", "اسنس"]],
