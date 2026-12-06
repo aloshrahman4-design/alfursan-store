@@ -1,5 +1,23 @@
 [
  {
+  "postId": 1838100,
+  "id": "tgaliyaqut_1838100",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18381_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-06T14:01:08+00:00",
+  "link": "https://t.me/aliyaqut/18381"
+ },
+ {
   "postId": 1838000,
   "id": "tgaliyaqut_1838000",
   "channel": "aliyaqut",
