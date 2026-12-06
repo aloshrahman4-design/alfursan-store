@@ -155,15 +155,19 @@ def find_price(text, labels):
 
 
 DEFAULT_CATEGORY = "منوعات"
+DESCRIPTION_MAX = 600
 
 
 def set_categories(cfg):
     """A store may list its own categories in config.json:
-    "categories": [["سيروم", ["سيروم", "serum"]], ...], "defaultCategory": "..."."""
+    "categories": [["سيروم", ["سيروم", "serum"]], ...], "defaultCategory": "...",
+    and "descriptionMax" (how many characters of the post text to keep, default 600)."""
     global CATEGORIES, DEFAULT_CATEGORY
     if cfg.get("categories"):
         CATEGORIES = [(c[0], list(c[1])) for c in cfg["categories"]]
     DEFAULT_CATEGORY = cfg.get("defaultCategory") or DEFAULT_CATEGORY
+    global DESCRIPTION_MAX
+    DESCRIPTION_MAX = int(cfg.get("descriptionMax") or DESCRIPTION_MAX)
 
 
 def extract_product(post):
@@ -177,7 +181,7 @@ def extract_product(post):
         name = name[:cut.start()].strip(" -،,.")
     if len(name) > 90:
         name = name[:90].rsplit(" ", 1)[0] + "…"
-    description = " · ".join(lines[1:])[:600]
+    description = " · ".join(lines[1:])[:DESCRIPTION_MAX]
 
     price = find_price(text, [r"سعر\s*(?:ال)?قطع[ةه]", r"سعر\s*(?:ال)?مفرد", r"(?:ال)?مفرد",
                               r"(?:ال)?قطع[ةه]\s*(?:الوحد[ةه])?", r"(?:ال)?سعر"])

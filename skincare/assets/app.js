@@ -39,7 +39,10 @@ const BRANDS = [
   ["Bioré", "biore|بيوري"], ["heimish", "heimish|هيميش"], ["BANILA CO", "banila|بانيلا"], ["MISSHA", "missha|ميشا"], ["Neogen", "neogen|نيوجين"],
   ["Dr.Jart+", "dr jart|drjart|دكتور جارت"], ["Clinique", "clinique|كلينيك"], ["Kiehl's", "kiehl|كيلز"], ["Olay", "olay|اولاي"],
   ["Bioaqua", "bioaqua|بيواكوا"], ["Dr.Rashel", "rashel|راشيل"], ["Celimax", "celimax|سيليماكس"], ["Haruharu", "haruharu|هاروهارو"],
-  ["Dermalogica", "dermalogica|ديرمالوجيكا"], ["ACM", "acm laboratoire|ايه سي ام"], ["Ducray", "ducray|دوكري"], ["Isdin", "isdin|ايزدين"],
+  ["Dermalogica", "dermalogica|ديرمالوجيكا"], ["QV", "qv | qv|كيو في"], ["Kemei", "kemei"], ["Dove", "dove|دوف"],
+  ["Vaseline", "vaseline|فازلين"], ["Palmer's", "palmer|بالمرز"], ["St. Ives", "st ives|سانت ايفز"], ["Himalaya", "himalaya|هيمالايا"],
+  ["Johnson's", "johnson|جونسون"], ["Maybelline", "maybelline|ميبلين"], ["essence", "essence cosmetics"], ["SHEGLAM", "sheglam|شيكلام|شي جلام"],
+  ["Huda Beauty", "huda beauty|هدى بيوتي"], ["Carmex", "carmex|كارمكس"], ["Hada Labo", "hada labo|هادا لابو"], ["Aveeno", "aveeno|افينو"], ["ACM", "acm laboratoire|ايه سي ام"], ["Ducray", "ducray|دوكري"], ["Isdin", "isdin|ايزدين"],
 ].map(([name, keys]) => ({ name, keys: keys.split("|").map(norm) }));
 
 const CONCERNS = [
@@ -63,7 +66,7 @@ const SKINS = [
 const ALL_SKIN_KEYS = ["جميع انواع", "كل انواع", "لجميع البشر", "لكل البشر", "all skin", "جميع البشرات"].map(norm);
 
 const INGREDIENTS = [
-  { k: "niacinamide", ar: "نياسيناميد", en: "Niacinamide", d: "يقلل الدهون ويصغّر مظهر المسامات ويوحّد لون البشرة. لطيف ويناسب أغلب الأنواع.", for: ["مسامات", "حبوب", "تصبغات"], keys: "niacinamide|نياسيناميد|نياسينامايد|نياسيناميد|vitamin b3" },
+  { k: "niacinamide", ar: "نياسيناميد", en: "Niacinamide", d: "يقلل الدهون ويصغّر مظهر المسامات ويوحّد لون البشرة. لطيف ويناسب أغلب الأنواع.", for: ["مسامات", "حبوب", "تصبغات"], keys: "niacinamide|نياسيناميد|نياسينامايد|vitamin b3|فيتامين b3|فيتامين بي 3" },
   { k: "hyaluronic", ar: "هيالورونيك أسيد", en: "Hyaluronic Acid", d: "يسحب الرطوبة ويحبسها داخل البشرة، فتصير ممتلئة وندية بدون ثقل.", for: ["جفاف", "كل الأنواع"], keys: "hyaluronic|هيالورونيك|هيالرونيك|هايلورونيك|هيالورونيك|ha serum" },
   { k: "vitc", ar: "فيتامين C", en: "Vitamin C", d: "مضاد أكسدة قوي يعطي إشراقة ويفتّح البقع ويحمي من أضرار الشمس. مكانه الصبح.", for: ["نضارة", "تصبغات"], keys: "vitamin c|vit c|فيتامين سي|فيتامين c|ascorbic|اسكوربيك" },
   { k: "retinol", ar: "ريتينول", en: "Retinol", d: "الأقوى ضد التجاعيد والحبوب، يسرّع تجديد الخلايا. بالليل فقط وابدئي تدريجياً.", for: ["تجاعيد", "حبوب"], keys: "retinol|ريتينول|رتينول|retinal|ريتينال|retinoid|bakuchiol|باكوتشيول" },
