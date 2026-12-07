@@ -1,5 +1,61 @@
 [
  {
+  "postId": 1843000,
+  "id": "tgaliyaqut_1843000",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18430_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:36:54+00:00",
+  "link": "https://t.me/aliyaqut/18430"
+ },
+ {
+  "postId": 1842900,
+  "id": "tgaliyaqut_1842900",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "سعر الكارتون (12 زوج): 175,000 دينار · القياسات 41-45",
+  "price": 14500,
+  "wholesalePrice": 175000,
+  "category": "حذاء",
+  "sizes": [
+   "41-45"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18429_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:36:21+00:00",
+  "link": "https://t.me/aliyaqut/18429"
+ },
+ {
+  "postId": 1842800,
+  "id": "tgaliyaqut_1842800",
+  "channel": "aliyaqut",
+  "name": "FR-23120",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18428_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:35:50+00:00",
+  "link": "https://t.me/aliyaqut/18428"
+ },
+ {
   "postId": 1842700,
   "id": "tgaliyaqut_1842700",
   "channel": "aliyaqut",
