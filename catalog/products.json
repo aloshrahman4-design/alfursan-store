@@ -1,5 +1,59 @@
 [
  {
+  "postId": 1841800,
+  "id": "tgaliyaqut_1841800",
+  "channel": "aliyaqut",
+  "name": "FR-231",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18418_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:27:52+00:00",
+  "link": "https://t.me/aliyaqut/18418"
+ },
+ {
+  "postId": 1841700,
+  "id": "tgaliyaqut_1841700",
+  "channel": "aliyaqut",
+  "name": "FR-23138",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18417_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:27:18+00:00",
+  "link": "https://t.me/aliyaqut/18417"
+ },
+ {
+  "postId": 1841600,
+  "id": "tgaliyaqut_1841600",
+  "channel": "aliyaqut",
+  "name": "FR-23132",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18416_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:26:58+00:00",
+  "link": "https://t.me/aliyaqut/18416"
+ },
+ {
   "postId": 1841500,
   "id": "tgaliyaqut_1841500",
   "channel": "aliyaqut",
