@@ -1,5 +1,23 @@
 [
  {
+  "postId": 1842100,
+  "id": "tgaliyaqut_1842100",
+  "channel": "aliyaqut",
+  "name": "FR-7303",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18421_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T15:30:32+00:00",
+  "link": "https://t.me/aliyaqut/18421"
+ },
+ {
   "postId": 1842000,
   "id": "tgaliyaqut_1842000",
   "channel": "aliyaqut",
