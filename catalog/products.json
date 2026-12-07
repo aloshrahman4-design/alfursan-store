@@ -1,5 +1,41 @@
 [
  {
+  "postId": 1845100,
+  "id": "tgaliyaqut_1845100",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18451_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T16:28:12+00:00",
+  "link": "https://t.me/aliyaqut/18451"
+ },
+ {
+  "postId": 1845000,
+  "id": "tgaliyaqut_1845000",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18450_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-07T16:27:35+00:00",
+  "link": "https://t.me/aliyaqut/18450"
+ },
+ {
   "postId": 1844900,
   "id": "tgaliyaqut_1844900",
   "channel": "aliyaqut",
