@@ -5034,5 +5034,19 @@
 "pair": 8000,
 "pairs": 18,
 "sizes": "31-36"
+},
+"aliyaqut_18850_0.jpg": {
+"carton": 140000,
+"code": "",
+"pair": 7750,
+"pairs": 18,
+"sizes": "32-36"
+},
+"aliyaqut_18851_0.jpg": {
+"carton": 140000,
+"code": "AZ-220",
+"pair": 7750,
+"pairs": 18,
+"sizes": "32-36"
 }
 }
