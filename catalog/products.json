@@ -1,5 +1,35 @@
 [
  {
+  "postId": 7913,
+  "id": "tg7913",
+  "channel": "shamsdolarr",
+  "name": "فستان قديفة كوري",
+  "description": "",
+  "price": 21000,
+  "wholesalePrice": 160000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/7913_0.jpg",
+   "catalog/img/7913_1.jpg",
+   "catalog/img/7913_2.jpg",
+   "catalog/img/7913_3.jpg",
+   "catalog/img/7913_4.jpg",
+   "catalog/img/7913_5.jpg",
+   "catalog/img/7913_6.jpg",
+   "catalog/img/7913_7.jpg",
+   "catalog/img/7913_8.jpg",
+   "catalog/img/7913_9.jpg",
+   "catalog/img/7913_10.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T22:50:36+00:00",
+  "link": "https://t.me/shamsdolarr/7924"
+ },
+ {
   "postId": 7900,
   "id": "tg7900",
   "channel": "shamsdolarr",
