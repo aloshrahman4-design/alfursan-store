@@ -5460,5 +5460,19 @@
 "pair": 9500,
 "pairs": 18,
 "sizes": "27-32"
+},
+"aliyaqut_18914_0.jpg": {
+"carton": 149000,
+"code": "GHG-16067",
+"pair": 8250,
+"pairs": 18,
+"sizes": "27-32"
+},
+"aliyaqut_18915_0.jpg": {
+"carton": 125000,
+"code": "",
+"pair": 7000,
+"pairs": 18,
+"sizes": "25-30"
 }
 }
