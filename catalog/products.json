@@ -1,5 +1,45 @@
 [
  {
+  "postId": 1891800,
+  "id": "tgaliyaqut_1891800",
+  "channel": "aliyaqut",
+  "name": "DX-3259",
+  "description": "سعر الكارتون (18 زوج): 161,000 دينار · القياسات 26-30",
+  "price": 9000,
+  "wholesalePrice": 161000,
+  "category": "حذاء",
+  "sizes": [
+   "26-30"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18918_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T17:04:34+00:00",
+  "link": "https://t.me/aliyaqut/18918"
+ },
+ {
+  "postId": 1891700,
+  "id": "tgaliyaqut_1891700",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "سعر الكارتون (18 زوج): 161,000 دينار · القياسات 26-30",
+  "price": 9000,
+  "wholesalePrice": 161000,
+  "category": "حذاء",
+  "sizes": [
+   "26-30"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18917_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T17:04:00+00:00",
+  "link": "https://t.me/aliyaqut/18917"
+ },
+ {
   "postId": 1891600,
   "id": "tgaliyaqut_1891600",
   "channel": "aliyaqut",
