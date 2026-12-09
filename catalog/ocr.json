@@ -6527,5 +6527,75 @@
 "pair": 7000,
 "pairs": 15,
 "sizes": "41-45"
+},
+"aliyaqut_19074_0.jpg": {
+"carton": 137000,
+"code": "YRY-20685",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_1.jpg": {
+"carton": 125000,
+"code": "",
+"pair": 8250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_2.jpg": {
+"carton": 156000,
+"code": "YRY-20702",
+"pair": 10500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_3.jpg": {
+"carton": 115000,
+"code": "",
+"pair": 9500,
+"pairs": 12,
+"sizes": "40-45"
+},
+"aliyaqut_19074_4.jpg": {
+"carton": 156000,
+"code": "YRY-20700",
+"pair": 10500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_5.jpg": {
+"carton": 120000,
+"code": "",
+"pair": 8000,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_6.jpg": {
+"carton": 157000,
+"code": "HEY-3023",
+"pair": 10500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_7.jpg": {
+"carton": 140000,
+"code": "",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_8.jpg": {
+"carton": 137000,
+"code": "",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19074_9.jpg": {
+"carton": 125000,
+"code": "",
+"pair": 8250,
+"pairs": 15,
+"sizes": "41-45"
 }
 }
