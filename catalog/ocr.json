@@ -6457,5 +6457,75 @@
 "pair": 14750,
 "pairs": 18,
 "sizes": "41-45"
+},
+"aliyaqut_19064_0.jpg": {
+"carton": 150000,
+"code": "",
+"pair": 12500,
+"pairs": 12,
+"sizes": "41-45"
+},
+"aliyaqut_19064_1.jpg": {
+"carton": 120000,
+"code": "HSY-3043",
+"pair": 8000,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_2.jpg": {
+"carton": 120000,
+"code": "HSY-3051",
+"pair": 8000,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_3.jpg": {
+"carton": 120000,
+"code": "HSY-3040",
+"pair": 8000,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_4.jpg": {
+"carton": 148000,
+"code": "",
+"pair": 9750,
+"pairs": 15,
+"sizes": "37-41"
+},
+"aliyaqut_19064_5.jpg": {
+"carton": 140000,
+"code": "IC-2900",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_6.jpg": {
+"carton": 142000,
+"code": "",
+"pair": 9500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_7.jpg": {
+"carton": 130000,
+"code": "",
+"pair": 8750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_8.jpg": {
+"carton": 149000,
+"code": "N-7048",
+"pair": 10000,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19064_9.jpg": {
+"carton": 106000,
+"code": "",
+"pair": 7000,
+"pairs": 15,
+"sizes": "41-45"
 }
 }
