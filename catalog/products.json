@@ -1,5 +1,36 @@
 [
  {
+  "postId": 7869,
+  "id": "tg7869",
+  "channel": "shamsdolarr",
+  "name": "تراك ٣ قطع قديفة مخمل ناعم اصلي درجة اولى",
+  "description": "",
+  "price": 16000,
+  "wholesalePrice": 117000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/7869_0.jpg",
+   "catalog/img/7869_1.jpg",
+   "catalog/img/7869_2.jpg",
+   "catalog/img/7869_3.jpg",
+   "catalog/img/7869_4.jpg",
+   "catalog/img/7869_5.jpg",
+   "catalog/img/7869_6.jpg",
+   "catalog/img/7869_7.jpg",
+   "catalog/img/7869_8.jpg",
+   "catalog/img/7869_9.jpg",
+   "catalog/img/7869_10.jpg",
+   "catalog/img/7869_11.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T19:46:21+00:00",
+  "link": "https://t.me/shamsdolarr/7891"
+ },
+ {
   "postId": 1903700,
   "id": "tgaliyaqut_1903700",
   "channel": "aliyaqut",
