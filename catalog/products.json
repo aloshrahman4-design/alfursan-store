@@ -1,5 +1,25 @@
 [
  {
+  "postId": 1893900,
+  "id": "tgaliyaqut_1893900",
+  "channel": "aliyaqut",
+  "name": "YRY-20495",
+  "description": "سعر الكارتون (18 زوج): 150,500 دينار · القياسات 15-19",
+  "price": 8250,
+  "wholesalePrice": 150500,
+  "category": "حذاء",
+  "sizes": [
+   "15-19"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18939_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T17:43:46+00:00",
+  "link": "https://t.me/aliyaqut/18939"
+ },
+ {
   "postId": 1893800,
   "id": "tgaliyaqut_1893800",
   "channel": "aliyaqut",
