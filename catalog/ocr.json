@@ -6352,5 +6352,110 @@
 "pair": 18250,
 "pairs": 15,
 "sizes": "41-45"
+},
+"aliyaqut_19049_0.jpg": {
+"carton": 283000,
+"code": "",
+"pair": 18750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19049_1.jpg": {
+"carton": 173000,
+"code": "",
+"pair": 11500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19049_2.jpg": {
+"carton": 283000,
+"code": "",
+"pair": 18750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19049_3.jpg": {
+"carton": 273000,
+"code": "",
+"pair": 18250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19049_4.jpg": {
+"carton": 283000,
+"code": "",
+"pair": 18750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19049_5.jpg": {
+"carton": 265000,
+"code": "ASD-114",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19049_6.jpg": {
+"carton": 265000,
+"code": "ASD-115",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19049_7.jpg": {
+"carton": 265000,
+"code": "ASD-116",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19049_8.jpg": {
+"carton": 265000,
+"code": "ASD-118",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19049_9.jpg": {
+"carton": 265000,
+"code": "ASD-119",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19059_0.jpg": {
+"carton": 265000,
+"code": "",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19059_1.jpg": {
+"carton": 265000,
+"code": "ASD-121",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19059_2.jpg": {
+"carton": 265000,
+"code": "ASD-122",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19059_3.jpg": {
+"carton": 265000,
+"code": "GASP-123",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
+},
+"aliyaqut_19059_4.jpg": {
+"carton": 265000,
+"code": "ASD-117",
+"pair": 14750,
+"pairs": 18,
+"sizes": "41-45"
 }
 }
