@@ -6282,5 +6282,75 @@
 "pair": 6750,
 "pairs": 18,
 "sizes": "15-19"
+},
+"aliyaqut_19039_0.jpg": {
+"carton": 140000,
+"code": "",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_1.jpg": {
+"carton": 130000,
+"code": "",
+"pair": 8750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_2.jpg": {
+"carton": 153000,
+"code": "",
+"pair": 10250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_3.jpg": {
+"carton": 173000,
+"code": "",
+"pair": 11500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_4.jpg": {
+"carton": 100000,
+"code": "",
+"pair": 6750,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_5.jpg": {
+"carton": 140000,
+"code": "",
+"pair": 9250,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_6.jpg": {
+"carton": 148000,
+"code": "",
+"pair": 9750,
+"pairs": 15,
+"sizes": "39-44"
+},
+"aliyaqut_19039_7.jpg": {
+"carton": 173000,
+"code": "",
+"pair": 11500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_8.jpg": {
+"carton": 173000,
+"code": "",
+"pair": 11500,
+"pairs": 15,
+"sizes": "41-45"
+},
+"aliyaqut_19039_9.jpg": {
+"carton": 273000,
+"code": "",
+"pair": 18250,
+"pairs": 15,
+"sizes": "41-45"
 }
 }
