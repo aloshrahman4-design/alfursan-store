@@ -5313,5 +5313,19 @@
 "pair": 6750,
 "pairs": 18,
 "sizes": "26-31"
+},
+"aliyaqut_18893_0.jpg": {
+"carton": 182000,
+"code": "GHG-15810",
+"pair": 10000,
+"pairs": 18,
+"sizes": "26-30"
+},
+"aliyaqut_18894_0.jpg": {
+"carton": 185000,
+"code": "",
+"pair": 10250,
+"pairs": 18,
+"sizes": "26-30"
 }
 }
