@@ -1,5 +1,65 @@
 [
  {
+  "postId": 1880800,
+  "id": "tgaliyaqut_1880800",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "سعر الكارتون (24 زوج): 195,000 دينار · القياسات 30-35",
+  "price": 8000,
+  "wholesalePrice": 195000,
+  "category": "حذاء",
+  "sizes": [
+   "30-35"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18808_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T15:22:48+00:00",
+  "link": "https://t.me/aliyaqut/18808"
+ },
+ {
+  "postId": 1880700,
+  "id": "tgaliyaqut_1880700",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "سعر الكارتون (24 زوج): 195,000 دينار · القياسات 30-35",
+  "price": 8000,
+  "wholesalePrice": 195000,
+  "category": "حذاء",
+  "sizes": [
+   "30-35"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18807_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T15:22:11+00:00",
+  "link": "https://t.me/aliyaqut/18807"
+ },
+ {
+  "postId": 1880600,
+  "id": "tgaliyaqut_1880600",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "سعر الكارتون (24 زوج): 195,000 دينار · القياسات 30-35",
+  "price": 8000,
+  "wholesalePrice": 195000,
+  "category": "حذاء",
+  "sizes": [
+   "30-35"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_18806_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-09T15:21:52+00:00",
+  "link": "https://t.me/aliyaqut/18806"
+ },
+ {
   "postId": 1880500,
   "id": "tgaliyaqut_1880500",
   "channel": "aliyaqut",
