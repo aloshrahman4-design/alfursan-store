@@ -1,5 +1,95 @@
 [
  {
+  "postId": 1913800,
+  "id": "tgaliyaqut_1913800",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_19138_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:15:26+00:00",
+  "link": "https://t.me/aliyaqut/19138"
+ },
+ {
+  "postId": 1913700,
+  "id": "tgaliyaqut_1913700",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_19137_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:15:19+00:00",
+  "link": "https://t.me/aliyaqut/19137"
+ },
+ {
+  "postId": 1913600,
+  "id": "tgaliyaqut_1913600",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_19136_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:15:17+00:00",
+  "link": "https://t.me/aliyaqut/19136"
+ },
+ {
+  "postId": 1913500,
+  "id": "tgaliyaqut_1913500",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_19135_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:15:15+00:00",
+  "link": "https://t.me/aliyaqut/19135"
+ },
+ {
+  "postId": 1913400,
+  "id": "tgaliyaqut_1913400",
+  "channel": "aliyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "حذاء",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/aliyaqut_19134_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:15:13+00:00",
+  "link": "https://t.me/aliyaqut/19134"
+ },
+ {
   "postId": 7925,
   "id": "tg7925",
   "channel": "shamsdolarr",
