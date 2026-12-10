@@ -1,5 +1,36 @@
 [
  {
+  "postId": 7939,
+  "id": "tg7939",
+  "channel": "shamsdolarr",
+  "name": "دشداشه قديفة كوري",
+  "description": "",
+  "price": 20000,
+  "wholesalePrice": 155000,
+  "category": "دشداشة",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/7939_0.jpg",
+   "catalog/img/7939_1.jpg",
+   "catalog/img/7939_2.jpg",
+   "catalog/img/7939_3.jpg",
+   "catalog/img/7939_4.jpg",
+   "catalog/img/7939_5.jpg",
+   "catalog/img/7939_6.jpg",
+   "catalog/img/7939_7.jpg",
+   "catalog/img/7939_8.jpg",
+   "catalog/img/7939_9.jpg",
+   "catalog/img/7939_10.jpg",
+   "catalog/img/7939_11.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-10T07:31:37+00:00",
+  "link": "https://t.me/shamsdolarr/7951"
+ },
+ {
   "postId": 1913800,
   "id": "tgaliyaqut_1913800",
   "channel": "aliyaqut",
