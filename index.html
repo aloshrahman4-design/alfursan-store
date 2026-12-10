@@ -378,6 +378,9 @@ const FIREBASE_PROJECT = "alfursan-market";
 const COLLECTION = "products";
 const CREATE_ORDER_URL = "https://europe-west1-alfursan-market.cloudfunctions.net/createOrder";
 const ORDER_STATUS_WHATSAPP = "9647855688747";
+// النسخة الحية للمتجر: منها تنقرأ منتجات القناة حتى لو الصفحة مرفوعة بمكان ثاني
+const LIVE_SITE = "https://aloshrahman4-design.github.io/alfursan-store/";
+const CATALOG_BASE = location.hostname.endsWith("github.io") ? "" : LIVE_SITE;
 
 /* ─────────── قراءة المنتجات من Firestore مباشرة (REST) ─────────── */
 const API = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/${COLLECTION}`;
@@ -416,7 +419,9 @@ async function fetchAllProducts(){
 }
 
 async function fetchChannelProducts(){
-  const res = await fetch("catalog/products.json?v=" + Math.floor(Date.now()/60000), { cache: "no-store" });
+  // المنتجات تنقرأ دائماً من النسخة الحية على GitHub، حتى لو الصفحة مرفوعة
+  // بمكان ثاني (Netlify أو غيره) — فأي نسخة من الموقع تبقى محدّثة.
+  const res = await fetch(CATALOG_BASE + "catalog/products.json?v=" + Math.floor(Date.now()/60000), { cache: "no-store" });
   if(!res.ok) throw new Error("HTTP "+res.status);
   const list = await res.json();
   return list.map(p => ({
@@ -428,7 +433,7 @@ async function fetchChannelProducts(){
     category: p.category || "منوعات",
     sizes: Array.isArray(p.sizes) ? p.sizes : [],
     colors: Array.isArray(p.colors) ? p.colors : [],
-    images: (p.images || []).map(src => new URL(src, location.href).href),
+    images: (p.images || []).map(src => new URL(src, CATALOG_BASE || location.href).href),
     video: "",
     page: "",
     createdAt: new Date(p.createdAt).getTime() || 0,
