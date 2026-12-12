@@ -1,5 +1,36 @@
 [
  {
+  "postId": 8026,
+  "id": "tg8026",
+  "channel": "shamsdolarr",
+  "name": "دشداشه قديفة مخمل اصلي",
+  "description": "",
+  "price": 19000,
+  "wholesalePrice": 145000,
+  "category": "دشداشة",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8026_0.jpg",
+   "catalog/img/8026_1.jpg",
+   "catalog/img/8026_2.jpg",
+   "catalog/img/8026_3.jpg",
+   "catalog/img/8026_4.jpg",
+   "catalog/img/8026_5.jpg",
+   "catalog/img/8026_6.jpg",
+   "catalog/img/8026_7.jpg",
+   "catalog/img/8026_8.jpg",
+   "catalog/img/8026_9.jpg",
+   "catalog/img/8026_10.jpg",
+   "catalog/img/8026_11.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-12T15:08:29+00:00",
+  "link": "https://t.me/shamsdolarr/8025"
+ },
+ {
   "postId": 7994,
   "id": "tg7994",
   "channel": "shamsdolarr",
