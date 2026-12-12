@@ -1,5 +1,57 @@
 [
  {
+  "postId": 8062,
+  "id": "tg8062",
+  "channel": "shamsdolarr",
+  "name": "دشداشه كرسمس خامتها قطني مبطن ناعم و تلبس من وزن ٤٥ الى ٧٠ ٧٥ كيلو",
+  "description": "",
+  "price": 22000,
+  "wholesalePrice": 183000,
+  "category": "دشداشة",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8062_0.jpg",
+   "catalog/img/8062_1.jpg",
+   "catalog/img/8062_2.jpg",
+   "catalog/img/8062_3.jpg",
+   "catalog/img/8062_4.jpg",
+   "catalog/img/8062_5.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-12T16:51:09+00:00",
+  "link": "https://t.me/shamsdolarr/8062"
+ },
+ {
+  "postId": 8052,
+  "id": "tg8052",
+  "channel": "shamsdolarr",
+  "name": "موديلات كرسمس قديفة كوري",
+  "description": "",
+  "price": 22000,
+  "wholesalePrice": 184000,
+  "category": "منوعات",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8052_0.jpg",
+   "catalog/img/8052_1.jpg",
+   "catalog/img/8052_2.jpg",
+   "catalog/img/8052_3.jpg",
+   "catalog/img/8052_4.jpg",
+   "catalog/img/8052_5.jpg",
+   "catalog/img/8052_6.jpg",
+   "catalog/img/8052_7.jpg",
+   "catalog/img/8052_8.jpg",
+   "catalog/img/8052_9.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-12T16:50:51+00:00",
+  "link": "https://t.me/shamsdolarr/8052"
+ },
+ {
   "postId": 8047,
   "id": "tg8047",
   "channel": "shamsdolarr",
