@@ -1,5 +1,28 @@
 [
  {
+  "postId": 7994,
+  "id": "tg7994",
+  "channel": "shamsdolarr",
+  "name": "فستان مطاط",
+  "description": "",
+  "price": 21000,
+  "wholesalePrice": 172000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/7994_0.jpg",
+   "catalog/img/7994_1.jpg",
+   "catalog/img/7994_2.jpg",
+   "catalog/img/7994_3.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-12T15:05:49+00:00",
+  "link": "https://t.me/shamsdolarr/7993"
+ },
+ {
   "postId": 7985,
   "id": "tg7985",
   "channel": "shamsdolarr",
@@ -22,8 +45,8 @@
    "catalog/img/7985_6.jpg"
   ],
   "video": "",
-  "createdAt": "2026-12-12T15:05:04+00:00",
-  "link": "https://t.me/shamsdolarr/7992"
+  "createdAt": "2026-12-12T15:05:49+00:00",
+  "link": "https://t.me/shamsdolarr/7993"
  },
  {
   "postId": 7983,
