@@ -1,7 +1,7 @@
 [
  {
-  "postId": 8110,
-  "id": "tg8110",
+  "postId": 8130,
+  "id": "tg8130",
   "channel": "shamsdolarr",
   "name": "تراك قديفة مخمل ٣ قطع اصلي و كل موديل يجي لون واحد احمر كرسمس و",
   "description": "",
@@ -10,10 +10,45 @@
   "category": "تراك",
   "sizes": [],
   "colors": [],
-  "images": [],
+  "images": [
+   "catalog/img/8130_0.jpg",
+   "catalog/img/8130_1.jpg",
+   "catalog/img/8130_2.jpg",
+   "catalog/img/8130_3.jpg",
+   "catalog/img/8130_4.jpg"
+  ],
   "video": "",
-  "createdAt": "2026-12-13T14:02:27+00:00",
-  "link": "https://t.me/shamsdolarr/8110"
+  "createdAt": "2026-12-13T14:04:18+00:00",
+  "link": "https://t.me/shamsdolarr/8129"
+ },
+ {
+  "postId": 8111,
+  "id": "tg8111",
+  "channel": "shamsdolarr",
+  "name": "تراك قديفة مخمل ٣ قطع اصلي و كل موديل يجي لون واحد احمر كرسمس و",
+  "description": "",
+  "price": 24000,
+  "wholesalePrice": 198000,
+  "category": "تراك",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8111_0.jpg",
+   "catalog/img/8111_1.jpg",
+   "catalog/img/8111_2.jpg",
+   "catalog/img/8111_3.jpg",
+   "catalog/img/8111_4.jpg",
+   "catalog/img/8111_5.jpg",
+   "catalog/img/8111_6.jpg",
+   "catalog/img/8111_7.jpg",
+   "catalog/img/8111_8.jpg",
+   "catalog/img/8111_9.jpg",
+   "catalog/img/8111_10.jpg",
+   "catalog/img/8111_11.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-13T14:04:18+00:00",
+  "link": "https://t.me/shamsdolarr/8129"
  },
  {
   "postId": 8072,
