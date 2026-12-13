@@ -1,5 +1,32 @@
 [
  {
+  "postId": 8072,
+  "id": "tg8072",
+  "channel": "shamsdolarr",
+  "name": "فستان قديفة كوري اصلي",
+  "description": "",
+  "price": 21000,
+  "wholesalePrice": 160000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8072_0.jpg",
+   "catalog/img/8072_1.jpg",
+   "catalog/img/8072_2.jpg",
+   "catalog/img/8072_3.jpg",
+   "catalog/img/8072_4.jpg",
+   "catalog/img/8072_5.jpg",
+   "catalog/img/8072_6.jpg",
+   "catalog/img/8072_7.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-13T13:38:44+00:00",
+  "link": "https://t.me/shamsdolarr/8080"
+ },
+ {
   "postId": 8062,
   "id": "tg8062",
   "channel": "shamsdolarr",
