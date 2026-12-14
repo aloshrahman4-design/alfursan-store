@@ -1,5 +1,32 @@
 [
  {
+  "postId": 8170,
+  "id": "tg8170",
+  "channel": "shamsdolarr",
+  "name": "فستان فانيل ستريج مطاط",
+  "description": "",
+  "price": 12000,
+  "wholesalePrice": 88000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8170_0.jpg",
+   "catalog/img/8170_1.jpg",
+   "catalog/img/8170_2.jpg",
+   "catalog/img/8170_3.jpg",
+   "catalog/img/8170_4.jpg",
+   "catalog/img/8170_5.jpg",
+   "catalog/img/8170_6.jpg",
+   "catalog/img/8170_7.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-14T12:47:15+00:00",
+  "link": "https://t.me/shamsdolarr/8178"
+ },
+ {
   "postId": 8157,
   "id": "tg8157",
   "channel": "shamsdolarr",
