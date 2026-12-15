@@ -1,5 +1,25 @@
 [
  {
+  "postId": 40001,
+  "id": "tg40001",
+  "channel": "fursanalyaqut",
+  "name": "انتهينا من فقرة الاجابة على اغلب الاسئلة الشائعة لمنتج انوا الكوري",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "عناية",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/40001_0.jpg",
+   "catalog/img/40001_1.jpg",
+   "catalog/img/40001_2.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-15T06:26:22+00:00",
+  "link": "https://t.me/fursanalyaqut/40001"
+ },
+ {
   "postId": 39996,
   "id": "tg39996",
   "channel": "fursanalyaqut",
