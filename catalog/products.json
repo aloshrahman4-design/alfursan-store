@@ -1,5 +1,68 @@
 [
  {
+  "postId": 8213,
+  "id": "tg8213",
+  "channel": "shamsdolarr",
+  "name": "تراك قديفة مبطن كاروهات",
+  "description": "",
+  "price": 22000,
+  "wholesalePrice": 183000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8213_0.jpg",
+   "catalog/img/8213_1.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:48:34+00:00",
+  "link": "https://t.me/shamsdolarr/8213"
+ },
+ {
+  "postId": 8209,
+  "id": "tg8209",
+  "channel": "shamsdolarr",
+  "name": "تراك كاروهات يجي وياه بيرية خامتها قديفة مبطن",
+  "description": "",
+  "price": 23000,
+  "wholesalePrice": 188000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8209_0.jpg",
+   "catalog/img/8209_1.jpg",
+   "catalog/img/8209_2.jpg",
+   "catalog/img/8209_3.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:47:42+00:00",
+  "link": "https://t.me/shamsdolarr/8209"
+ },
+ {
+  "postId": 8207,
+  "id": "tg8207",
+  "channel": "shamsdolarr",
+  "name": "دشداشه كاروهات قديفة بناتي بيها",
+  "description": "١ يلبس من عمر ٤ و ٥ · ٢ يلبس من عمر ٦ و ٧ · ٣ يلبس من عمر ٨ و ٩ · ٤ يلبس من عمر ١٠ و ١١ · سعر القطعة 19 الف و سعر الدرزن ب 140 الف",
+  "price": 19000,
+  "wholesalePrice": 140000,
+  "category": "دشداشة",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8207_0.jpg",
+   "catalog/img/8207_1.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:46:58+00:00",
+  "link": "https://t.me/shamsdolarr/8207"
+ },
+ {
   "postId": 8197,
   "id": "tg8197",
   "channel": "shamsdolarr",
