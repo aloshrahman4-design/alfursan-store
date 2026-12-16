@@ -1,5 +1,43 @@
 [
  {
+  "postId": 8222,
+  "id": "tg8222",
+  "channel": "shamsdolarr",
+  "name": "تراك بناتي قطني كاروهات",
+  "description": "",
+  "price": 19000,
+  "wholesalePrice": 138000,
+  "category": "تراك",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8222_0.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:51:49+00:00",
+  "link": "https://t.me/shamsdolarr/8222"
+ },
+ {
+  "postId": 8218,
+  "id": "tg8218",
+  "channel": "shamsdolarr",
+  "name": "تراك كاروهات قطني تركي بيها",
+  "description": "",
+  "price": 20000,
+  "wholesalePrice": 153000,
+  "category": "تراك",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8218_0.jpg",
+   "catalog/img/8218_1.jpg",
+   "catalog/img/8218_2.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:51:06+00:00",
+  "link": "https://t.me/shamsdolarr/8218"
+ },
+ {
   "postId": 8215,
   "id": "tg8215",
   "channel": "shamsdolarr",
