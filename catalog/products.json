@@ -1,5 +1,25 @@
 [
  {
+  "postId": 8215,
+  "id": "tg8215",
+  "channel": "shamsdolarr",
+  "name": "تراك كاروهات قطني تركي بيها",
+  "description": "",
+  "price": 19000,
+  "wholesalePrice": 148000,
+  "category": "تراك",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/8215_0.jpg",
+   "catalog/img/8215_1.jpg",
+   "catalog/img/8215_2.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-16T09:49:29+00:00",
+  "link": "https://t.me/shamsdolarr/8215"
+ },
+ {
   "postId": 8213,
   "id": "tg8213",
   "channel": "shamsdolarr",
