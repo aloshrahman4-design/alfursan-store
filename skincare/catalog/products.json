@@ -1,13 +1,40 @@
 [
  {
-  "postId": 40109,
-  "id": "tg40109",
+  "postId": 40130,
+  "id": "tg40130",
   "channel": "fursanalyaqut",
-  "name": "موديل جديد",
+  "name": "➡️➡️➡️➡️➡️➡️➡️➡️",
   "description": "",
   "price": 0,
   "wholesalePrice": 0,
   "category": "عناية",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/40130_0.jpg",
+   "catalog/img/40130_1.jpg",
+   "catalog/img/40130_2.jpg",
+   "catalog/img/40130_3.jpg",
+   "catalog/img/40130_4.jpg",
+   "catalog/img/40130_5.jpg",
+   "catalog/img/40130_6.jpg",
+   "catalog/img/40130_7.jpg",
+   "catalog/img/40130_8.jpg",
+   "catalog/img/40130_9.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-17T14:18:07+00:00",
+  "link": "https://t.me/fursanalyaqut/40140"
+ },
+ {
+  "postId": 40109,
+  "id": "tg40109",
+  "channel": "fursanalyaqut",
+  "name": "عطر هوس بلاك الرجالي (Hawas Black) 🖤🔥",
+  "description": "فخامة، ثبات، ورائحة رجولية تسحر من أول رشة! ✨ · بكل صراحة وأمانة: العطر نسخة ماستر درجة أولى (مطابقة للأصلي بالرائحة والشكل) وبسعر يناسب الكل 💯 · • الحجم: 100 مل · • السعر: 20,000 دينار فقط 💸 · • التوصيل: متوفر لكل محافظات العراق 🚚 سعر 5000 الاف",
+  "price": 20000,
+  "wholesalePrice": 0,
+  "category": "عطور",
   "sizes": [],
   "colors": [],
   "images": [
@@ -20,11 +47,13 @@
    "catalog/img/40109_6.jpg",
    "catalog/img/40109_7.jpg",
    "catalog/img/40109_8.jpg",
-   "catalog/img/40109_9.jpg"
+   "catalog/img/40109_9.jpg",
+   "catalog/img/40109_10.jpg",
+   "catalog/img/40109_11.jpg"
   ],
   "video": "",
-  "createdAt": "2026-12-17T14:17:15+00:00",
-  "link": "https://t.me/fursanalyaqut/40109"
+  "createdAt": "2026-12-17T14:17:57+00:00",
+  "link": "https://t.me/fursanalyaqut/40129"
  },
  {
   "postId": 40107,
