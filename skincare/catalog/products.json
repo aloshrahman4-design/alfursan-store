@@ -1,5 +1,32 @@
 [
  {
+  "postId": 40109,
+  "id": "tg40109",
+  "channel": "fursanalyaqut",
+  "name": "موديل جديد",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "عناية",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/40109_0.jpg",
+   "catalog/img/40109_1.jpg",
+   "catalog/img/40109_2.jpg",
+   "catalog/img/40109_3.jpg",
+   "catalog/img/40109_4.jpg",
+   "catalog/img/40109_5.jpg",
+   "catalog/img/40109_6.jpg",
+   "catalog/img/40109_7.jpg",
+   "catalog/img/40109_8.jpg",
+   "catalog/img/40109_9.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-17T14:17:15+00:00",
+  "link": "https://t.me/fursanalyaqut/40109"
+ },
+ {
   "postId": 40107,
   "id": "tg40107",
   "channel": "fursanalyaqut",
