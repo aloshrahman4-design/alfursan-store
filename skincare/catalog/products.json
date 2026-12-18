@@ -1,5 +1,32 @@
 [
  {
+  "postId": 40207,
+  "id": "tg40207",
+  "channel": "fursanalyaqut",
+  "name": "❎❎❎❎❎❎❎❎",
+  "description": "",
+  "price": 0,
+  "wholesalePrice": 0,
+  "category": "عناية",
+  "sizes": [],
+  "colors": [],
+  "images": [
+   "catalog/img/40207_0.jpg",
+   "catalog/img/40207_1.jpg",
+   "catalog/img/40207_2.jpg",
+   "catalog/img/40207_3.jpg",
+   "catalog/img/40207_4.jpg",
+   "catalog/img/40207_5.jpg",
+   "catalog/img/40207_6.jpg",
+   "catalog/img/40207_7.jpg",
+   "catalog/img/40207_8.jpg",
+   "catalog/img/40207_9.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-18T20:18:34+00:00",
+  "link": "https://t.me/fursanalyaqut/40206"
+ },
+ {
   "postId": 40191,
   "id": "tg40191",
   "channel": "fursanalyaqut",
