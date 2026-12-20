@@ -1,5 +1,27 @@
 [
  {
+  "postId": 8279,
+  "id": "tg8279",
+  "channel": "shamsdolarr",
+  "name": "تراك كاروهات قديفة",
+  "description": "",
+  "price": 23000,
+  "wholesalePrice": 185000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8279_0.jpg",
+   "catalog/img/8279_1.jpg",
+   "catalog/img/8279_2.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-20T11:30:01+00:00",
+  "link": "https://t.me/shamsdolarr/8279"
+ },
+ {
   "postId": 8254,
   "id": "tg8254",
   "channel": "shamsdolarr",
