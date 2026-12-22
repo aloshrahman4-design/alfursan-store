@@ -1,5 +1,30 @@
 [
  {
+  "postId": 8324,
+  "id": "tg8324",
+  "channel": "shamsdolarr",
+  "name": "فستان قديفة كوري مرصع بالستراس",
+  "description": "",
+  "price": 23000,
+  "wholesalePrice": 190000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8324_0.jpg",
+   "catalog/img/8324_1.jpg",
+   "catalog/img/8324_2.jpg",
+   "catalog/img/8324_3.jpg",
+   "catalog/img/8324_4.jpg",
+   "catalog/img/8324_5.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-22T08:37:22+00:00",
+  "link": "https://t.me/shamsdolarr/8324"
+ },
+ {
   "postId": 8322,
   "id": "tg8322",
   "channel": "shamsdolarr",
