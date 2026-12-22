@@ -1,5 +1,26 @@
 [
  {
+  "postId": 8322,
+  "id": "tg8322",
+  "channel": "shamsdolarr",
+  "name": "فستان كرسمس قديفة",
+  "description": "",
+  "price": 22000,
+  "wholesalePrice": 178000,
+  "category": "فستان",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8322_0.jpg",
+   "catalog/img/8322_1.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-22T08:36:27+00:00",
+  "link": "https://t.me/shamsdolarr/8322"
+ },
+ {
   "postId": 8301,
   "id": "tg8301",
   "channel": "shamsdolarr",
