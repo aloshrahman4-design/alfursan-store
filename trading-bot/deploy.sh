@@ -16,7 +16,7 @@ grep -qs "^FORCE_IPV4=1" "$DIR/.env" && CURL4="-4" || CURL4=""
 # holds every protection - was missing from all three. This script would then report
 # a successful deploy while leaving the old grid.py in place. The bot's own /update
 # reads this set from CODE_FILES, which is why that path was correct and this was not.
-FILES=(range_harvester.py intel.py datafeed.py broker_capital.py broker_paper.py grid.py entry_safety.py range_break.py backtest_break.py order_desk.py risk.py ledger.py)
+FILES=(range_harvester.py intel.py datafeed.py broker_capital.py broker_paper.py grid.py entry_safety.py range_break.py backtest_break.py order_desk.py risk.py ledger.py broker_mt5.py compare.py)
 
 echo "==> downloading from branch: $BRANCH"
 for f in "${FILES[@]}"; do

@@ -43,7 +43,7 @@ WEEKEND_SAVER = os.environ.get("WEEKEND_SAVER", "1") not in ("0", "false", "no")
 WEEKEND_CLOSE_HOUR_UTC = int(os.environ.get("WEEKEND_CLOSE_HOUR_UTC", "21"))  # Friday
 WEEKEND_OPEN_HOUR_UTC = int(os.environ.get("WEEKEND_OPEN_HOUR_UTC", "22"))    # Sunday
 METAAPI_HOURLY_USD = float(os.environ.get("METAAPI_HOURLY_USD", "0.035"))     # ≈ $5.94 / 168h
-BROKER = os.environ.get("BROKER", "metaapi").strip().lower()   # metaapi | capital | paper
+BROKER = os.environ.get("BROKER", "metaapi").strip().lower()   # metaapi | mt5 | capital | paper
 LEAN = os.environ.get("LEAN", "0") in ("1", "true", "yes")   # trading only: no news, no analysis
 SIGNAL = os.environ.get("SIGNAL", "0") in ("1", "true", "yes")  # bot watches and alerts, user taps in MT5
 ONDEMAND = os.environ.get("ONDEMAND", "1") not in ("0", "false", "no")        # allow idle sleeping at all
@@ -291,6 +291,16 @@ try:
 except Exception as _e:
     broker_capital = None
     log.warning(f"broker_capital unavailable: {_e}")
+try:
+    import broker_mt5     # the terminal on this machine: no quota, no bill, no bridge
+except Exception as _e:
+    broker_mt5 = None
+    log.warning(f"broker_mt5 unavailable: {_e}")
+try:
+    import compare        # read two brokers side by side, trade on neither
+except Exception as _e:
+    compare = None
+    log.warning(f"compare unavailable: {_e}")
 
 # How far a handed-over trade's stop goes when it has none. Widened at the time
 # to clear whatever minimum the broker is quoting.
@@ -1198,7 +1208,8 @@ async def handle_setkey(text, chat_id, message_id):
 
 CODE_FILES = ("range_harvester.py", "intel.py", "datafeed.py", "broker_capital.py",
               "broker_paper.py", "grid.py", "entry_safety.py", "range_break.py",
-              "backtest_break.py", "order_desk.py", "risk.py", "ledger.py")
+              "backtest_break.py", "order_desk.py", "risk.py", "ledger.py",
+              "broker_mt5.py", "compare.py")
 
 
 BACKUP_DIR = os.path.join(BASE_DIR, ".backup")
@@ -1467,6 +1478,7 @@ HELP_TEXT = (
     "• `/setkey branch <اسم الفرع>` — من أي فرع يسحب `/update`\n"
     "• /perf 30 — الأداء الحقيقي من صفقاتك المغلقة عند الوسيط\n"
     "• /risk — حدود المخاطرة، التعرّض الحالي، وحالة قاطع الأمان\n"
+    "• /compare — يقارن وسيطك الحالي مع منصة MT5 على جهازك، بدون أي تداول\n"
     "• /why — يمشي بكل بوابات المحرك ويقول أي وحدة واقفة\n"
     "• `/setkey account <id>` — رقم الحساب بـ MetaApi\n"
     "• `/pause` — تجميد: يلغي الأوامر المعلّقة ويطفي النظام، "
@@ -1981,6 +1993,34 @@ async def ensure_connection():
                 acc = await conn.get_account_information()
                 await notify(f"📄 **الحساب التجريبي الداخلي جاهز** — الرصيد `{acc['balance']}$`.\n"
                              "نفس الاستراتيجية، أسعار ذهب حقيقية، بدون أي وسيط.")
+                continue
+
+            if BROKER == "mt5":
+                if broker_mt5 is None or not broker_mt5.available():
+                    # Windows-only package. Saying this plainly beats a connection
+                    # that retries for ever against a machine that cannot host it.
+                    if not hinted:
+                        hinted = True
+                        await notify("🖥 **BROKER=mt5 بس حزمة MetaTrader5 مو منصّبة هنا.**\n"
+                                     "تنصّب على ويندوز بس: `pip install MetaTrader5`، "
+                                     "ولازم منصة MT5 شغّالة ومسجّل دخول على نفس الجهاز.")
+                    await asyncio.sleep(30)
+                    continue
+                log.info("Attaching to the local MT5 terminal...")
+                conn = broker_mt5.MT5Broker()
+                await asyncio.wait_for(conn.connect(), timeout=90)
+                connection = conn
+                last_price_ok = time.time()
+                fail_streak, hinted = 0, None
+                acc = await conn.get_account_information()
+                kind = {"ACCOUNT_TRADE_MODE_DEMO": "تجريبي 🧪",
+                        "ACCOUNT_TRADE_MODE_CONTEST": "مسابقة 🏆",
+                        "ACCOUNT_TRADE_MODE_REAL": "حقيقي 🔴"}.get(acc.get("type"), "غير معروف ❓")
+                await notify(f"✅ **انربطت بمنصة MT5 على هذا الجهاز.**\n"
+                             f"• الحساب: `{acc.get('login')}` عند `{acc.get('server')}`\n"
+                             f"• النوع: {kind}\n"
+                             f"• الرصيد: `{acc.get('balance')}$` · الملكية: `{acc.get('equity')}$`\n"
+                             "القراءة محلية — ماكو حصة ولا فاتورة.")
                 continue
 
             if BROKER == "capital":
@@ -4977,6 +5017,42 @@ async def process_update(update):
                     await send_long(
                         await grid.why_not(connection, SYMBOL, bot_active, px),
                         markup=keyboard())
+            elif text.startswith("/compare") or text.startswith("/قارن"):
+                # Read the live broker and the local terminal side by side and report
+                # every difference, trading on neither. The point is to make the switch
+                # away from the paid bridge a measured decision, not a hopeful one.
+                if compare is None:
+                    await send_long("وحدة المقارنة مو محمّلة.", markup=keyboard())
+                elif connection is None:
+                    await send_long("ماكو اتصال بالوسيط الحالي — جرّب بعد شوي.",
+                                    markup=keyboard())
+                elif broker_mt5 is None or not broker_mt5.available():
+                    await send_long(
+                        "🖥 **المقارنة تحتاج منصة MT5 على نفس الجهاز.**\n"
+                        "على ويندوز: `pip install MetaTrader5`، وافتح المنصة وسجّل دخول.\n"
+                        "هسه البوت شغّال على وسيط ثاني، فماكو طرف ثاني أقارنه بيه.",
+                        markup=keyboard())
+                else:
+                    await send_long("📊 أقرا من الطرفين... ثانية.", markup=keyboard())
+                    other = None
+                    try:
+                        other = broker_mt5.MT5Broker()
+                        await asyncio.wait_for(other.connect(), timeout=90)
+                        a = await compare.snapshot(connection, SYMBOL, BROKER)
+                        b = await compare.snapshot(other, SYMBOL, "mt5")
+                        await send_long(
+                            compare.render(compare.compare(a, b), BROKER, "mt5"),
+                            markup=keyboard())
+                    except Exception as e:
+                        await send_long(f"ما كدرت أقارن: `{e}`", markup=keyboard())
+                    finally:
+                        # The comparison connection is its own; closing it must never
+                        # disturb the one the bot actually trades on.
+                        if other is not None:
+                            try:
+                                await other.close()
+                            except Exception as e:
+                                log.warning(f"compare: closing the second broker: {e}")
             elif text.startswith("/perf") or text.startswith("/أداء"):
                 if connection is None or grid is None:
                     await send_long("ماكو اتصال — جرّب بعد شوي.", markup=keyboard())
@@ -5313,6 +5389,7 @@ async def main():
             BotCommand("trades", "كل صفقة مفتوحة: مين يديرها وشنو يحميها"),
             BotCommand("perf", "الأداء الحقيقي من تاريخ حسابك: /perf 30"),
             BotCommand("risk", "حدود المخاطرة والتعرّض وحالة قاطع الأمان"),
+            BotCommand("compare", "يقارن الوسيط الحالي مع منصة MT5 بدون أي تداول"),
             BotCommand("why", "ليش الشبكة ما تنصب — يمشي بكل البوابات"),
             BotCommand("hook", "ربط TradingView: الرابط والحالة"),
             BotCommand("grid", "شبكة المضاعفة المكبوحة: الحالة والإعداد"),
