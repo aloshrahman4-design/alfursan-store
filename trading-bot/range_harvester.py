@@ -120,6 +120,22 @@ SETTABLE_KEYS = {
     "ORDER_LOT": "لوت `/order` الافتراضي إذا ما كتبت `lot`",
     "LISTEN_DEAD_SECS": "كم ثانية بلا استلام أوامر قبل ما يصيح (0 = مطفي)",
     "ADOPT_STOP_DOLLARS": "بُعد الوقف اللي يُحط على صفقة تسلّمها للبوت",
+    "RISK_ENABLED": "تشغيل حدود المخاطرة كلها (1 أو 0)",
+    "RISK_STOP_DOLLARS": "أقصى خسارة بالدولار لكل صفقة يفتحها البوت",
+    "RISK_MAX_POSITIONS": "أقصى عدد صفقات مفتوحة للبوت بنفس الوقت",
+    "RISK_MAX_LOTS_SYMBOL": "أقصى مجموع لوتات على الأداة الواحدة",
+    "RISK_MAX_LOTS_GROUP": "أقصى مجموع لوتات للمجموعة (الذهب والبيتكوين سوية)",
+    "RISK_MAX_LOTS_TOTAL": "أقصى مجموع لوتات بالحساب كله",
+    "RISK_FLOAT_DD_PCT": "نسبة الخسارة العائمة اللي يوقف عندها القاطع",
+    "RISK_DAY_LOSS_PCT": "نسبة خسارة اليوم المحققة اللي يوقف عندها القاطع",
+    "RISK_MARGIN_FLOOR_PCT": "أرضية مستوى الهامش اللي يوقف تحتها",
+    "RISK_KILL_CLOSES": "هل القاطع يسكّر الصفقات المفتوحة (1) أو يوقف الفتح بس (0)",
+    "RISK_KILL_CANCELS": "هل القاطع يسحب أوامر البوت المعلّقة (1 أو 0)",
+    "RISK_FIX_LATE": "حط وقف حتى على صفقة تعدّت حدها (يثبّت الخسارة) (1 أو 0)",
+    "RISK_SWEEP": "مسح دوري يحط وقف على أي صفقة للبوت بلا وقف (1 أو 0)",
+    "RISK_GROUPS": "تجميع الأدوات بميزانية لوت واحدة، مثل XAU:risk,BTC:risk",
+    "RISK_TICK_SECS": "كل كم ثانية يفحص محرك المخاطرة",
+    "LEDGER_ENABLED": "تسجيل كل صفقة بسجل مفصّل (1 أو 0)",
     "HEARTBEAT_MINS": "كل كم دقيقة يرسل نبضة وهو ماسك صفقات (0 = مطفي)",
     "UPDATE_BRANCH": "فرع GitHub اللي يسحب منه /update",
     # Settable on purpose. When this floor wrongly refused a 59-byte
@@ -225,7 +241,7 @@ KEY_ALIASES = {
     "poll": "NEWS_POLL_MINUTES", "symbols": "EXTRA_SYMBOLS",
     "broker": "BROKER", "capkey": "CAPITAL_API_KEY", "capmail": "CAPITAL_EMAIL",
     "cappass": "CAPITAL_PASSWORD", "capdemo": "CAPITAL_DEMO", "capsize": "CAPITAL_TRADE_SIZE",
-    "active": "BOT_ACTIVE", "system": "BOT_ACTIVE", "sl": "STOP_LOSS_DIST", "tp": "TAKE_PROFIT_DIST", "ipv4": "FORCE_IPV4", "break": "BREAK_ENABLED", "breaklot": "BREAK_LOT", "breaktf": "BREAK_TF", "breakedge": "BREAK_EDGE_PCT", "breakstop": "BREAK_STOP_PCT", "breakmin": "BREAK_MIN_RANGE", "breakmax": "BREAK_MAX_RANGE", "breaklosses": "BREAK_MAX_LOSSES", "breakexpiry": "BREAK_EXPIRY_MINS", "orderttl": "ORDER_TTL_SECS", "orderlot": "ORDER_LOT", "deaf": "LISTEN_DEAD_SECS", "branch": "UPDATE_BRANCH", "adoptsl": "ADOPT_STOP_DOLLARS", "heartbeat": "HEARTBEAT_MINS", "pulse": "HEARTBEAT_MINS", "minbytes": "UPDATE_MIN_BYTES", "mintext": "UPDATE_MIN_TEXT_BYTES", "lean": "LEAN", "signal": "SIGNAL", "lot": "TRADE_LOT",
+    "active": "BOT_ACTIVE", "system": "BOT_ACTIVE", "sl": "STOP_LOSS_DIST", "tp": "TAKE_PROFIT_DIST", "ipv4": "FORCE_IPV4", "break": "BREAK_ENABLED", "breaklot": "BREAK_LOT", "breaktf": "BREAK_TF", "breakedge": "BREAK_EDGE_PCT", "breakstop": "BREAK_STOP_PCT", "breakmin": "BREAK_MIN_RANGE", "breakmax": "BREAK_MAX_RANGE", "breaklosses": "BREAK_MAX_LOSSES", "breakexpiry": "BREAK_EXPIRY_MINS", "orderttl": "ORDER_TTL_SECS", "orderlot": "ORDER_LOT", "deaf": "LISTEN_DEAD_SECS", "branch": "UPDATE_BRANCH", "adoptsl": "ADOPT_STOP_DOLLARS", "risk": "RISK_ENABLED", "maxloss": "RISK_STOP_DOLLARS", "risksl": "RISK_STOP_DOLLARS", "maxpos": "RISK_MAX_POSITIONS", "maxlots": "RISK_MAX_LOTS_SYMBOL", "maxgroup": "RISK_MAX_LOTS_GROUP", "maxtotal": "RISK_MAX_LOTS_TOTAL", "maxdd": "RISK_FLOAT_DD_PCT", "maxday": "RISK_DAY_LOSS_PCT", "marginfloor": "RISK_MARGIN_FLOOR_PCT", "killcloses": "RISK_KILL_CLOSES", "killcancels": "RISK_KILL_CANCELS", "fixlate": "RISK_FIX_LATE", "sweep": "RISK_SWEEP", "groups": "RISK_GROUPS", "risktick": "RISK_TICK_SECS", "ledger": "LEDGER_ENABLED", "heartbeat": "HEARTBEAT_MINS", "pulse": "HEARTBEAT_MINS", "minbytes": "UPDATE_MIN_BYTES", "mintext": "UPDATE_MIN_TEXT_BYTES", "lean": "LEAN", "signal": "SIGNAL", "lot": "TRADE_LOT",
     # pct/trail/percent used to point at PULLBACK_PCT, which governs nothing now.
     # An alias that writes a value nobody reads is the exact failure this whole
     # session was spent on, so they point at the rule that is actually applied.
@@ -446,6 +462,21 @@ try:
 except Exception as _e:
     range_break = None
     log.warning(f"range_break unavailable: {_e}")
+
+try:
+    # The loss cap, the exposure caps and the account switch. If this is missing the
+    # bot does NOT fall back to trading without limits - every entry is refused until
+    # it is back. A safety module that fails open is not a safety module.
+    import risk
+except Exception as _e:
+    risk = None
+    log.warning(f"risk module unavailable - entries will be refused: {_e}")
+
+try:
+    import ledger    # the append-only record of what was done and what it cost
+except Exception as _e:
+    ledger = None
+    log.warning(f"ledger unavailable: {_e}")
 
 try:
     import datafeed  # free prices, so analysis never keeps a billed account deployed
@@ -1167,7 +1198,7 @@ async def handle_setkey(text, chat_id, message_id):
 
 CODE_FILES = ("range_harvester.py", "intel.py", "datafeed.py", "broker_capital.py",
               "broker_paper.py", "grid.py", "entry_safety.py", "range_break.py",
-              "backtest_break.py", "order_desk.py")
+              "backtest_break.py", "order_desk.py", "risk.py", "ledger.py")
 
 
 BACKUP_DIR = os.path.join(BASE_DIR, ".backup")
@@ -1293,6 +1324,15 @@ def swap_in(tmpdir, files):
     except Exception as e:
         restore_backup(files)             # put back whatever already moved out
         return ("\u26a0\ufe0f \u0645\u0627 \u0643\u062f\u0631\u062a \u0622\u062e\u0630 \u0646\u0633\u062e\u0629 \u0627\u062d\u062a\u064a\u0627\u0637\u064a\u0629\u060c \u0641\u0645\u0627 \u0628\u062f\u0651\u0644\u062a \u0634\u064a: `%s`" % str(e)[:200])
+
+    # Python decides a cached .pyc is still good from the source file's (mtime, size).
+    # os.replace keeps the downloaded file's own mtime, so a new version that happens to
+    # be the same number of bytes and lands in the same second as the old one would be
+    # SKIPPED in favour of the old bytecode - the update reports success and the server
+    # keeps running the previous code. It is a narrow window, and it is the exact shape
+    # of failure this project has already been bitten by twice: something is wrong and
+    # nothing says so. Dropping the cache costs one directory and closes it for good.
+    shutil.rmtree(os.path.join(BASE_DIR, "__pycache__"), ignore_errors=True)
 
     done = []
     try:
@@ -1426,6 +1466,7 @@ HELP_TEXT = (
     "• /rollback — يرجّع النسخة السابقة إذا طلع `/update` مشكلة\n"
     "• `/setkey branch <اسم الفرع>` — من أي فرع يسحب `/update`\n"
     "• /perf 30 — الأداء الحقيقي من صفقاتك المغلقة عند الوسيط\n"
+    "• /risk — حدود المخاطرة، التعرّض الحالي، وحالة قاطع الأمان\n"
     "• /why — يمشي بكل بوابات المحرك ويقول أي وحدة واقفة\n"
     "• `/setkey account <id>` — رقم الحساب بـ MetaApi\n"
     "• `/pause` — تجميد: يلغي الأوامر المعلّقة ويطفي النظام، "
@@ -2168,6 +2209,270 @@ async def safe_close_position(pos_id: str):
     return False
 
 
+# --- the one door every market entry goes through ------------------------------------
+#
+# Four call sites used to send `create_market_*` with nothing but a magic number: no
+# stop, no size check, no account check. The platform screenshots show the result -
+# positions reading `S/L: -` while the floating loss went past 500$ on a 2700$ account,
+# and a balance climbing on small wins the whole time the equity fell. The broker's own
+# history puts a number on it: 75.8% of trades win, and the account still lost 2,537$,
+# because the average loss is 18.90$ against a 4.52$ average win.
+#
+# So every entry now passes through here, and every one of these must hold before an
+# order is sent:
+#   * the risk module is loaded                     (missing -> refuse, never fail open)
+#   * the instrument's contract size is known       (unknown -> refuse, never assume gold)
+#   * the account switch has not tripped
+#   * no exposure cap would be exceeded AFTER the trade
+#   * a stop exists, priced in money, at a distance the broker will accept
+# and after the send, the broker is asked whether it really holds that stop. If it does
+# not, the position is closed at once. A live position with no stop is the single state
+# this path exists to make impossible.
+ENTRY_VERIFY_SECS = float(os.environ.get("ENTRY_VERIFY_SECS", "2.0"))
+
+_day_pl = {"value": 0.0, "day": "", "at": 0.0, "ok": False}
+DAY_PL_TTL = float(os.environ.get("DAY_PL_TTL", "300"))
+
+
+async def realized_today(force=False):
+    """Realised profit since midnight UTC, from the broker's closed deals.
+
+    Cached: on a metered connection this is a billed read, and the daily loss limit it
+    feeds does not change between two ticks of the same minute. Returns (value, known).
+    `known` False means the broker could not answer - callers must not read 0.0 as "flat".
+    """
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    if (not force and _day_pl["day"] == today
+            and time.time() - _day_pl["at"] < DAY_PL_TTL):
+        return _day_pl["value"], _day_pl["ok"]
+    if connection is None or not hasattr(connection, "get_deals_by_time_range"):
+        return _day_pl["value"], False
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    try:
+        page = await asyncio.wait_for(
+            connection.get_deals_by_time_range(start, now, 0, 1000), timeout=20.0)
+    except Exception as e:
+        log.warning(f"could not read today's deals: {str(e)[:120]}")
+        return _day_pl["value"], False
+    deals = (page or {}).get("deals", page if isinstance(page, list) else []) or []
+    total = 0.0
+    for d in deals:
+        if not str(d.get("entryType") or "").upper().endswith("OUT"):
+            continue
+        for key in ("profit", "commission", "swap"):
+            try:
+                total += float(d.get(key, 0) or 0)
+            except (TypeError, ValueError):
+                pass
+    _day_pl.update(value=round(total, 2), day=today, at=time.time(), ok=True)
+    return _day_pl["value"], True
+
+
+async def account_snapshot():
+    """balance, equity, margin level. Any field may be None when the broker is quiet."""
+    if connection is None:
+        return None, None, None
+    try:
+        acct = await asyncio.wait_for(connection.get_account_information(), timeout=8.0)
+    except Exception as e:
+        log.warning(f"could not read the account: {str(e)[:120]}")
+        return None, None, None
+
+    def num(*keys):
+        for k in keys:
+            try:
+                v = acct.get(k)
+                if v is not None:
+                    return float(v)
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    return num("balance"), num("equity"), num("marginLevel", "margin_level")
+
+
+async def entry_gate(symbol, lot):
+    """Everything that can refuse an entry before a single byte is sent.
+
+    Returns a refusal string, or None when the trade may proceed. Reads the book and
+    the account once; both numbers are needed and neither can be guessed.
+    """
+    if risk is None:
+        return ("وحدة الحماية `risk.py` مو موجودة — ما أفتح أي صفقة بدونها. "
+                "أرسل `/update`.")
+    if not risk.RISK_ENABLED:
+        return None
+    try:
+        book = list(await asyncio.wait_for(connection.get_positions(), timeout=8.0) or [])
+    except Exception as e:
+        # Not knowing what is already open is not a licence to open more.
+        return f"ما كدرت أقرا الصفقات المفتوحة (`{str(e)[:80]}`) — ما أفتح."
+    breach = risk.cap_breach(symbol, lot, book, our_magics())
+    if breach:
+        return breach
+    balance, equity, margin = await account_snapshot()
+    if balance is None or equity is None:
+        return "ما كدرت أقرا رصيد الحساب — ما أفتح."
+    day, _known = await realized_today()
+    verdict = risk.kill_verdict(balance, equity, margin, day)
+    if verdict["tripped"]:
+        return "قاطع الأمان شغّال — " + " · ".join(verdict["reasons"])
+    return None
+
+
+async def protected_entry(side, symbol=None, lot=None, magic=None, reason="",
+                          cash=None, announce=True):
+    """Open one market position carrying a stop the broker itself enforces, or none.
+
+    Returns (opened: bool, message: str). Raises only safety.EntryBlocked, which the
+    interlock uses to stop an entry without taking the surrounding loop down.
+    """
+    symbol = symbol or SYMBOL
+    want_lot = float(TRADE_LOT if lot is None else lot)
+    magic = MAGIC_BUY if magic is None else magic
+    if connection is None:
+        return False, "ماكو اتصال بالوسيط — ما فتحت."
+    if risk is None:
+        return False, ("وحدة الحماية `risk.py` مو موجودة — ما أفتح أي صفقة بدونها. "
+                       "أرسل `/update`.")
+    if side not in ("buy", "sell"):
+        return False, f"اتجاه مو معروف `{side}` — ما فتحت."
+
+    stop_it = await entry_gate(symbol, want_lot)
+    if stop_it:
+        if ledger is not None:
+            ledger.blocked(stop_it, symbol=symbol, detail=reason, lot=want_lot)
+        return False, f"🚧 *ما فتحت* — {stop_it}"
+
+    spec = None
+    try:
+        spec = await grid.symbol_spec(connection, symbol)
+        if spec is None or not spec.get("contract"):
+            spec = await grid.symbol_spec(connection, symbol, force=True)
+    except Exception as e:
+        log.warning(f"spec read failed for {symbol}: {str(e)[:120]}")
+    if not spec or not spec.get("contract"):
+        msg = (f"ما أعرف حجم عقد `{symbol}` عند وسيطك — بدونه كل أرقام الدولار غلط، "
+               f"فما أفتح. أرسل `/spec`.")
+        if ledger is not None:
+            ledger.blocked("unknown contract size", symbol=symbol, detail=reason)
+        return False, "🚧 *ما فتحت* — " + msg
+
+    try:
+        q = await asyncio.wait_for(connection.get_symbol_price(symbol=symbol), timeout=8.0)
+        bid, ask = float(q.get("bid", 0) or 0), float(q.get("ask", 0) or 0)
+    except Exception as e:
+        return False, f"ما كدرت أقرا سعر `{symbol}`: `{str(e)[:90]}` — ما فتحت."
+    if not bid or not ask:
+        return False, f"سعر `{symbol}` صفر — ما فتحت."
+
+    ref = ask if side == "buy" else bid
+    plan = risk.plan_stop(
+        side, ref, want_lot, contract=spec["contract"], digits=int(spec.get("digits") or 2),
+        cash=cash, gap=float(spec.get("gap") or 0.0), spread=max(0.0, ask - bid),
+        min_lot=float(spec.get("min_lot") or 0.01),
+        lot_step=float(spec.get("lot_step") or 0.01))
+    if not plan["ok"]:
+        if ledger is not None:
+            ledger.blocked("no acceptable stop", symbol=symbol, detail=plan["why"])
+        return False, "🚧 *ما فتحت* — " + plan["why"]
+    sl, lot_final, risk_cash = plan["stop"], plan["lot"], plan["risk"]
+
+    # The lot may have been cut to keep the loss inside its limit; if the smaller size
+    # changes which caps apply, ask again rather than assume the first answer still holds.
+    if plan["shrank"]:
+        again = risk.cap_breach(symbol, lot_final,
+                                list(await asyncio.wait_for(connection.get_positions(),
+                                                            timeout=8.0) or []),
+                                our_magics())
+        if again:
+            return False, "🚧 *ما فتحت* — " + again
+
+    await refuse_entry(f"market={side}")          # raises EntryBlocked when locked
+
+    maker = (connection.create_market_buy_order if side == "buy"
+             else connection.create_market_sell_order)
+    try:
+        res = await asyncio.wait_for(
+            maker(symbol=symbol, volume=lot_final, stop_loss=sl,
+                  options={"magic": magic}), timeout=20.0)
+    except asyncio.TimeoutError:
+        # Unknown is not "no". Say so and do not retry; a retry here is how one
+        # intended trade becomes two.
+        if ledger is not None:
+            ledger.write(ledger.STOP_FAIL, symbol=symbol, side=side, lot=lot_final,
+                         why="send timed out", reason=reason)
+        return False, ("🚨 *مهلة الإرسال انتهت — ما أعرف إذا وصلت*\n"
+                       f"• افتح MT5 وشوف إذا أكو صفقة `{lot_final:g}` على `{symbol}`\n"
+                       "• **ما أعيد المحاولة** — `/trades` يبيّن اللي أشوفه")
+    except Exception as e:
+        if ledger is not None:
+            ledger.write(ledger.STOP_FAIL, symbol=symbol, side=side, lot=lot_final,
+                         why=f"rejected: {str(e)[:100]}", reason=reason)
+        return False, f"❌ *الوسيط رفض الأمر*: `{str(e)[:160]}`"
+
+    # --- the send is not the trade. Ask the broker what it actually holds. ----------
+    await asyncio.sleep(ENTRY_VERIFY_SECS)
+    pid = None
+    try:
+        pid = (res or {}).get("positionId") or (res or {}).get("orderId")
+    except AttributeError:
+        pid = None
+    try:
+        book = list(await asyncio.wait_for(connection.get_positions(), timeout=10.0) or [])
+    except Exception as e:
+        if ledger is not None:
+            ledger.opened(pid or "?", symbol, side, lot_final, ref, stop=sl,
+                          risk=risk_cash, magic=magic, reason=reason,
+                          verified=False)
+        return True, (f"⚠️ *فتحت بس ما كدرت أتأكد من الوقف*: `{str(e)[:90]}`\n"
+                      f"• افحص MT5 بنفسك الآن — المفروض وقف عند `{sl}`")
+    mine = [x for x in book if x.get("symbol") == symbol and x.get("magic") == magic]
+    pos = next((x for x in mine if str(x.get("id")) == str(pid)), None) if pid else None
+    if pos is None and mine:
+        pos = sorted(mine, key=lambda x: str(x.get("time") or ""))[-1]
+    if pos is None:
+        if ledger is not None:
+            ledger.write(ledger.STOP_FAIL, symbol=symbol, side=side, lot=lot_final,
+                         why="sent but no position found", reason=reason)
+        return False, ("🚨 *أرسلت وما ألقى صفقة عند الوسيط* — افحص MT5 بنفسك. "
+                       "ما أعيد المحاولة.")
+    got = pos.get("stopLoss")
+    try:
+        got = float(got) if got else 0.0
+    except (TypeError, ValueError):
+        got = 0.0
+    if not got:
+        # The one state this whole path exists to prevent. Close it, do not explain it.
+        closed_ok = await safe_close_position(pos.get("id"))
+        if ledger is not None:
+            ledger.write(ledger.STOP_FAIL, id=str(pos.get("id")), symbol=symbol,
+                         side=side, lot=lot_final,
+                         why="broker dropped the stop",
+                         closed=bool(closed_ok), reason=reason)
+        if closed_ok:
+            return False, ("🛑 *الوسيط ما قبل الوقف — سكّرتها فوراً*\n"
+                           "صفقة حقيقية بلا وقف ممنوعة.")
+        return False, ("🚨🚨 *صفقة بلا وقف وما كدرت أسكّرها* — **سكّرها من MT5 حالاً.**")
+
+    real_risk = round(abs(float(pos.get("openPrice") or ref) - got)
+                      * lot_final * float(spec["contract"]), 2)
+    if ledger is not None:
+        ledger.opened(pos.get("id"), symbol, side, lot_final,
+                      pos.get("openPrice") or ref, stop=got, risk=real_risk,
+                      magic=magic, spread=round(ask - bid, 6), reason=reason,
+                      contract=spec["contract"], verified=True)
+    shrink_line = ("\n• " + plan["why"]) if plan["shrank"] else ""
+    msg = (f"✅ *فتحت {('شراء' if side == 'buy' else 'بيع')} `{lot_final:g}` على "
+           f"`{symbol}`*\n"
+           f"• دخول `{pos.get('openPrice')}` · وقف `{got}` عند الوسيط ومتأكد منه\n"
+           f"• أقصى خسارة `{real_risk}$` — يشتغل حتى لو البوت مطفي{shrink_line}")
+    if announce:
+        await notify(msg)
+    return True, msg
+
+
 async def set_new_buy_anchor(manual=False):
     global buy_anchor, buy_waiting, peak_buy_profit
     if not connection:
@@ -2178,11 +2483,18 @@ async def set_new_buy_anchor(manual=False):
         if ask == 0:
             return
         buy_anchor, buy_waiting, peak_buy_profit = ask, False, 0.0
-        await refuse_entry("market=True")
-        await asyncio.wait_for(connection.create_market_buy_order(symbol=SYMBOL, volume=TRADE_LOT, options={"magic": MAGIC_BUY}), timeout=5.0)
         src = "يدويا 🎯" if manual else "تلقائيا 🚀"
+        ok, why = await protected_entry("buy", SYMBOL, TRADE_LOT, MAGIC_BUY,
+                                        reason=f"anchor {src}", announce=False)
+        if not ok:
+            # The anchor was set before the send and must not stay set on a refusal:
+            # a side that believes it holds a trade it never opened waits for ever.
+            buy_anchor, buy_waiting, peak_buy_profit = None, False, 0.0
+            await notify(why)
+            return
         await notify(act("🟢 افتح صفقة شراء (BUY)", f"• السعر التقريبي: `{buy_anchor}`")
                      or f"🟢 **ارتكاز شراء جديد ({src}):**\n• السعر: `{buy_anchor}`")
+        await notify(why)
     except Exception as e:
         log.error(f"Buy err: {e}", exc_info=True)
 
@@ -2197,11 +2509,16 @@ async def set_new_sell_anchor(manual=False):
         if bid == 0:
             return
         sell_anchor, sell_waiting, peak_sell_profit = bid, False, 0.0
-        await refuse_entry("market=True")
-        await asyncio.wait_for(connection.create_market_sell_order(symbol=SYMBOL, volume=TRADE_LOT, options={"magic": MAGIC_SELL}), timeout=5.0)
         src = "يدويا 🎯" if manual else "تلقائيا 📉"
+        ok, why = await protected_entry("sell", SYMBOL, TRADE_LOT, MAGIC_SELL,
+                                        reason=f"anchor {src}", announce=False)
+        if not ok:
+            sell_anchor, sell_waiting, peak_sell_profit = None, False, 0.0
+            await notify(why)
+            return
         await notify(act("🔴 افتح صفقة بيع (SELL)", f"• السعر التقريبي: `{sell_anchor}`")
                      or f"🔴 **ارتكاز بيع جديد ({src}):**\n• السعر: `{sell_anchor}`")
+        await notify(why)
     except Exception as e:
         log.error(f"Sell err: {e}", exc_info=True)
 
@@ -3391,6 +3708,12 @@ def our_magics():
         mg = mg + tuple(grid.MAGICS)
     if range_break is not None:
         mg = mg + (range_break.MAGIC_BREAK,)
+    if order_desk is not None:
+        # A pending order placed by /order becomes a position with this magic when it
+        # fills. Leaving it out meant the exposure caps did not count it, the stop
+        # sweep did not protect it, and the give-back never saw it - the exact split
+        # ownership this function was written to end.
+        mg = mg + (order_desk.MAGIC_ORDER,)
     return mg
 
 
@@ -3783,6 +4106,345 @@ async def protect_engine():
             await asyncio.sleep(5)
 
 
+# --- the account-level switch, and the sweep that keeps every stop in place ---------
+#
+# protected_entry guarantees a stop on anything it opens. This covers everything it did
+# not: positions that were already open when this code arrived, grid fills, and the case
+# where a stop was accepted at the broker and later disappeared. It also watches the two
+# numbers a per-trade cap cannot see - how far equity has fallen below balance, and how
+# much the day has actually cost - because the screenshots showed exactly the failure a
+# per-trade limit does not catch: thirty small wins banked while one open book bled 23%.
+RISK_TICK_SECS = float(os.environ.get("RISK_TICK_SECS", "20"))
+RISK_SWEEP = os.environ.get("RISK_SWEEP", "1") not in ("0", "false", "no")
+# Putting a stop on a position that is ALREADY past its loss cap means realising that
+# loss on the next tick. That is the owner's decision, not the bot's, so it is off by
+# default and he is told instead.
+RISK_FIX_LATE = os.environ.get("RISK_FIX_LATE", "0") not in ("0", "false", "no")
+# A tripped switch that leaves the bot's own pending orders at the broker is decorative:
+# they keep filling and opening the positions the switch was meant to prevent. Orders
+# placed by hand with /order are never touched - those are his.
+RISK_KILL_CANCELS = os.environ.get("RISK_KILL_CANCELS", "1") not in ("0", "false", "no")
+RISK_ALERT_SECS = float(os.environ.get("RISK_ALERT_SECS", "3600"))
+
+_risk_state = {"tripped": False, "said": 0.0, "late_said": {}, "last": {},
+               "seen": {}, "missing": {}}
+
+
+def auto_magics():
+    """Magics the bot places WITHOUT being asked each time - the ones a kill may cancel.
+
+    /order's magic is deliberately absent: the owner typed that order himself and it is
+    not the automation's to withdraw. Magic 0 is absent for the same reason, louder.
+    """
+    mg = ()
+    if grid is not None:
+        mg = mg + tuple(grid.MAGICS)
+    if range_break is not None:
+        mg = mg + (range_break.MAGIC_BREAK,)
+    return mg
+
+
+async def ensure_bot_stop(pos):
+    """Give one of the bot's own positions the broker stop it is missing.
+
+    Returns a line to announce, or None when there was nothing to do. Never touches a
+    position that is not the bot's, and never moves a stop that already exists.
+    """
+    if risk is None or connection is None or grid is None:
+        return None
+    pid = str(pos.get("id"))
+    sym = pos.get("symbol") or SYMBOL
+    try:
+        vol = float(pos.get("volume") or 0)
+        open_px = float(pos.get("openPrice") or 0)
+    except (TypeError, ValueError):
+        return None
+    if vol <= 0 or open_px <= 0:
+        return None
+    spec = await grid.symbol_spec(connection, sym)
+    if spec is None or not spec.get("contract"):
+        spec = await grid.symbol_spec(connection, sym, force=True)
+    if not spec or not spec.get("contract"):
+        return (f"• ⚠️ صفقة `{pid}` على `{sym}` بلا وقف، وما أعرف حجم العقد — "
+                f"ما أكدر أحسب الوقف. `/spec`")
+    try:
+        q = await asyncio.wait_for(connection.get_symbol_price(symbol=sym), timeout=8.0)
+        bid, ask = float(q.get("bid", 0) or 0), float(q.get("ask", 0) or 0)
+    except Exception:
+        return None
+    if not bid or not ask:
+        return None
+
+    is_buy = pos.get("type") == "POSITION_TYPE_BUY"
+    side = "buy" if is_buy else "sell"
+    digits = int(spec.get("digits") or 2)
+    contract = float(spec["contract"])
+    # Measured from the OPEN price, so the cap means what it says: this trade may cost
+    # RISK_STOP_DOLLARS, not "RISK_STOP_DOLLARS from wherever price happens to be now".
+    plan = risk.plan_stop(side, open_px, vol, contract=contract, digits=digits,
+                          gap=float(spec.get("gap") or 0.0), spread=max(0.0, ask - bid),
+                          min_lot=float(spec.get("min_lot") or 0.01),
+                          lot_step=float(spec.get("lot_step") or 0.01))
+    if not plan["ok"]:
+        return f"• ⚠️ صفقة `{pid}`: {plan['why']}"
+    sl = plan["stop"]
+    now_px = bid if is_buy else ask
+    passed = (sl >= now_px) if is_buy else (sl <= now_px)
+    if passed:
+        # Already losing more than the cap allows. Saying so beats realising it quietly.
+        if not RISK_FIX_LATE:
+            if time.time() - _risk_state["late_said"].get(pid, 0.0) > RISK_ALERT_SECS:
+                _risk_state["late_said"][pid] = time.time()
+                loss = round(abs(now_px - open_px) * vol * contract, 2)
+                return (f"• 🚨 صفقة `{pid}` على `{sym}` بلا وقف وخسارتها `{loss}$` "
+                        f"تعدّت الحد `{risk.RISK_STOP_DOLLARS:g}$`\n"
+                        f"  ما أحط وقف الآن لأنه راح يتنفذ فوراً ويثبّت الخسارة — "
+                        f"القرار إلك: `/close {pid}` أو خلّيها، أو شغّل `RISK_FIX_LATE`")
+            return None
+        gapped = float(spec.get("gap") or 0.0) + max(0.0, ask - bid) + (10.0 ** -digits) * 10
+        sl = (risk.floor_to(now_px - gapped, digits) if is_buy
+              else risk.ceil_to(now_px + gapped, digits))
+
+    try:
+        await asyncio.wait_for(connection.modify_position(pos["id"], stop_loss=sl),
+                               timeout=8.0)
+    except Exception as e:
+        return f"• 🚨 صفقة `{pid}` بلا وقف وما كدرت أحطه: `{str(e)[:90]}`"
+    # Sent is not held. Read it back before claiming anything is protected.
+    try:
+        again = await asyncio.wait_for(connection.get_positions(), timeout=8.0) or []
+        back = next((x for x in again if str(x.get("id")) == pid), None)
+        got = float((back or {}).get("stopLoss") or 0)
+    except Exception:
+        got = 0.0
+    if not got:
+        return (f"• 🚨 الوسيط ما قبل وقف صفقة `{pid}` — ما زالت بلا حماية. "
+                f"حطّه بيدك من MT5")
+    loss = round(abs(open_px - got) * vol * contract, 2)
+    if ledger is not None:
+        ledger.write(ledger.STOP_SET, id=pid, symbol=sym, stop=got, risk=loss,
+                     why="sweep")
+    return (f"• 🛡 حطيت وقف على صفقة `{pid}` (`{sym}`) عند `{got}` — "
+            f"أقصى خسارة `{loss}$`")
+
+
+async def cancel_auto_pendings(why=""):
+    """Withdraw the bot's own pending orders. Returns how many were cancelled."""
+    if connection is None or not hasattr(connection, "cancel_order"):
+        return 0
+    mg = set(auto_magics())
+    if not mg:
+        return 0
+    try:
+        orders = list(await asyncio.wait_for(connection.get_orders(), timeout=10.0) or [])
+    except Exception as e:
+        log.warning(f"could not read orders to cancel: {str(e)[:120]}")
+        return 0
+    done = 0
+    for o in orders:
+        try:
+            m = int(o.get("magic") or 0)
+        except (TypeError, ValueError):
+            continue
+        if m == 0 or m not in mg:
+            continue                      # his, or another strategy's - never ours to pull
+        try:
+            await asyncio.wait_for(connection.cancel_order(o["id"]), timeout=8.0)
+            done += 1
+        except Exception as e:
+            log.warning(f"cancel {o.get('id')} failed: {str(e)[:100]}")
+    if done and ledger is not None:
+        ledger.write(ledger.KILL, why=why, cancelled=done)
+    return done
+
+
+async def risk_engine():
+    """Watch the account, keep every bot stop in place, and trip the switch once."""
+    await asyncio.sleep(12.0)             # let the connection settle first
+    while True:
+        try:
+            if risk is None or connection is None or not risk.RISK_ENABLED:
+                await asyncio.sleep(RISK_TICK_SECS)
+                continue
+            try:
+                book = list(await asyncio.wait_for(connection.get_positions(),
+                                                   timeout=10.0) or [])
+            except Exception:
+                await asyncio.sleep(RISK_TICK_SECS)
+                continue
+
+            magics = our_magics()
+            mine = [p for p in book if risk.is_ours(p, magics)]
+
+            # 1. how far each open trade has travelled, for the journal. Free: the
+            #    positions are already read, and nothing else can reconstruct MAE later.
+            if ledger is not None:
+                live = set()
+                for p in mine:
+                    pid = str(p.get("id"))
+                    live.add(pid)
+                    try:
+                        pl = float(p.get("unrealizedProfit", 0) or 0)
+                    except (TypeError, ValueError):
+                        pl = 0.0
+                    ledger.track(pid, pl, symbol=p.get("symbol"), lot=p.get("volume"))
+                    _risk_state["seen"][pid] = {"symbol": p.get("symbol"),
+                                                "lot": p.get("volume"), "pl": pl}
+                    _risk_state["missing"].pop(pid, None)
+                # A position that has left the book is a closed trade. One empty read
+                # can be a resync rather than a close - the same mistake note_external_
+                # closes was fixed for - so it has to be absent twice before it counts.
+                for pid in [k for k in _risk_state["seen"] if k not in live]:
+                    miss = _risk_state["missing"].get(pid, 0) + 1
+                    _risk_state["missing"][pid] = miss
+                    if miss < 2:
+                        continue
+                    info = _risk_state["seen"].pop(pid, {})
+                    _risk_state["missing"].pop(pid, None)
+                    ledger.closed(pid, symbol=info.get("symbol"),
+                                  profit=round(float(info.get("pl") or 0.0), 2),
+                                  why="left the book", lot=info.get("lot"))
+
+            # 2. anything of ours without a broker stop
+            if RISK_SWEEP:
+                lines = []
+                for p in mine:
+                    sl = p.get("stopLoss")
+                    try:
+                        has = sl is not None and float(sl) > 0
+                    except (TypeError, ValueError):
+                        has = False
+                    if has:
+                        continue
+                    said = await ensure_bot_stop(p)
+                    if said:
+                        lines.append(said)
+                if lines:
+                    await notify("🛡 *مسح الحماية*\n" + "\n".join(lines[:8]))
+
+            # 3. the account itself
+            balance, equity, margin = await account_snapshot()
+            if balance is None or equity is None:
+                await asyncio.sleep(RISK_TICK_SECS)
+                continue
+            day, _known = await realized_today()
+            v = risk.kill_verdict(balance, equity, margin, day)
+            _risk_state["last"] = {"balance": balance, "equity": equity,
+                                   "margin": margin, "day": day, "verdict": v,
+                                   "at": time.time()}
+            if v["tripped"] and not _risk_state["tripped"]:
+                _risk_state["tripped"] = True
+                _risk_state["said"] = time.time()
+                pulled = (await cancel_auto_pendings("kill switch")
+                          if RISK_KILL_CANCELS else 0)
+                if ledger is not None:
+                    ledger.write(ledger.KILL, balance=balance, equity=equity,
+                                 day=day, reasons=v["reasons"], cancelled=pulled)
+                await notify(
+                    "🛑 *قاطع الأمان اشتغل — وقّفت فتح أي صفقة جديدة*\n\n"
+                    + "\n".join(f"• {r}" for r in v["reasons"])
+                    + f"\n\n• الرصيد `{round(balance, 2)}$` · رأس المال "
+                      f"`{round(equity, 2)}$` · فرق `{v['dd_pct']}%`"
+                    + (f"\n• سحبت `{pulled}` أمر معلّق للبوت" if pulled else "")
+                    + "\n• **ما سكّرت ولا صفقة مفتوحة** — هذا قرارك"
+                    + "\n• `/risk` يبيّن كل شي · `/risk off` يوقف القاطع مؤقتاً")
+            elif not v["tripped"] and _risk_state["tripped"]:
+                _risk_state["tripped"] = False
+                await notify(f"✅ *رجع الحساب تحت الحدود* — الفرق `{v['dd_pct']}%`. "
+                             f"فتح الصفقات رجع يشتغل.")
+            elif v["tripped"] and time.time() - _risk_state["said"] > RISK_ALERT_SECS:
+                _risk_state["said"] = time.time()
+                await notify("🛑 *القاطع لا زال شغّال* — " + " · ".join(v["reasons"]))
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log.error(f"risk engine iteration failed: {e}", exc_info=True)
+        await asyncio.sleep(RISK_TICK_SECS)
+
+
+async def risk_report():
+    """Every limit, what it is set to, and how close the account is to it right now."""
+    if risk is None:
+        return ("🚫 *وحدة الحماية `risk.py` مو محمّلة* — البوت يرفض فتح أي صفقة بهذا "
+                "الوضع. أرسل `/update`.")
+    st = risk.settings()
+    L = ["🛡 *حدود المخاطرة*",
+         ("الحالة: ✅ شغّالة" if st["enabled"] else "الحالة: ⚠️ *مطفية* — ماكو أي حد"),
+         "",
+         f"• أقصى خسارة للصفقة: `{st['stop_dollars']:g}$`",
+         f"• أقصى صفقات مفتوحة: `{int(st['max_positions'])}`",
+         f"• أقصى لوت: أداة `{st['max_lots_symbol']:g}` · مجموعة "
+         f"`{st['max_lots_group']:g}` · الكل `{st['max_lots_total']:g}`",
+         f"• القاطع: خسارة عائمة `{st['float_dd_pct']:g}%` · خسارة اليوم "
+         f"`{st['day_loss_pct']:g}%` · هامش `{st['margin_floor_pct']:g}%`",
+         "• عند التوقف: "
+         + ("يسكّر الصفقات" if st["kill_closes"] else "يوقف الفتح بس، ما يسكّر")
+         + (" · ويسحب الأوامر المعلّقة" if RISK_KILL_CANCELS else ""),
+         ]
+    if connection is None:
+        L += ["", "⚠️ ماكو اتصال بالوسيط — ما أكدر أقرا الوضع الحالي."]
+        return "\n".join(L)
+
+    try:
+        book = list(await asyncio.wait_for(connection.get_positions(), timeout=10.0) or [])
+    except Exception as e:
+        L += ["", f"⚠️ ما كدرت أقرا الصفقات: `{str(e)[:120]}`"]
+        return "\n".join(L)
+    e = risk.exposure(book, our_magics())
+    L += ["", "📦 *المفتوح الآن*",
+          f"• صفقات البوت: `{e['count']}` من `{int(st['max_positions'])}`",
+          f"• مجموع اللوت: `{e['total']:g}` من `{st['max_lots_total']:g}`"]
+    for sym, lots in sorted(e["symbol"].items()):
+        L.append(f"  · `{sym}`: `{lots:g}` لوت (مجموعة "
+                 f"`{risk.group_of(sym)}`)")
+    if e["unprotected"]:
+        ids = "، ".join(f"`{x.get('id')}`" for x in e["unprotected"][:6])
+        L.append(f"• 🚨 *`{len(e['unprotected'])}` صفقة للبوت بلا وقف عند الوسيط*: {ids}")
+        L.append("  المسح الدوري يحاول يحطه — إذا بقت، شوف `/risk` بعد دقيقة")
+    else:
+        L.append("• ✅ كل صفقات البوت عليها وقف عند الوسيط")
+
+    balance, equity, margin = await account_snapshot()
+    if balance is not None and equity is not None:
+        day, known = await realized_today()
+        v = risk.kill_verdict(balance, equity, margin, day)
+        L += ["", "💰 *الحساب*",
+              f"• الرصيد `{round(balance, 2)}$` · رأس المال `{round(equity, 2)}$`",
+              f"• الخسارة العائمة `{v['dd_pct']}%` من حد `{st['float_dd_pct']:g}%`",
+              (f"• اليوم: `{day:+g}$`" + ("" if known else " (تقريبي — ما قدرت أقرا)")),
+              ("• مستوى الهامش `%g%%`" % margin) if margin else "• مستوى الهامش: ؟"]
+        if v["tripped"]:
+            L.append("• 🛑 *القاطع شغّال*: " + " · ".join(v["reasons"]))
+        else:
+            L.append("• ✅ القاطع ما اشتغل")
+
+    if ledger is not None:
+        h = ledger.health()
+        rows = ledger.read_rows(days=30)
+        sm = ledger.summary(rows)
+        L += ["", "📒 *السجل (آخر 30 يوم)*"]
+        if not h["enabled"]:
+            L.append("• مطفي")
+        elif h["error"]:
+            L.append(f"• ⚠️ ما يكتب: `{h['error']}`")
+        if sm["trades"]:
+            be = risk.breakeven_avg_loss(sm["win_rate"], sm["avg_win"])
+            L += [f"• صفقات `{sm['trades']}` · نجاح `{sm['win_rate']}%` · "
+                  f"صافي `{sm['net']:+g}$`",
+                  f"• متوسط ربح `{sm['avg_win']}$` · متوسط خسارة `{sm['avg_loss']}$`",
+                  f"• *التوقع للصفقة: `{sm['expectancy']:+g}$`*"
+                  + ("  ← سالب يعني الخسارة بالتصميم" if sm["expectancy"] < 0 else ""),
+                  (f"• متوسط الخسارة المطلوب للتعادل: `{be}$`" if be else "")]
+            if sm["p90_winner_mae"]:
+                L.append(f"• 9 من كل 10 صفقات رابحة نزلت لحد `{sm['p90_winner_mae']}$` "
+                         f"قبل ما تربح — وقف أقرب من هذا يقطعها")
+        else:
+            L.append("• ماكو صفقات مسجّلة بعد")
+        if sm["blocked"]:
+            L.append(f"• رفضت `{sm['blocked']}` محاولة فتح بسبب الحدود")
+    return "\n".join(x for x in L if x != "")
+
+
 async def detect_public_ip():
     """The address TradingView has to reach. Asked for once, then stored."""
     cmd = ["curl", "-fsS", "--max-time", "10", "https://api.ipify.org"]
@@ -3886,10 +4548,13 @@ async def range_engine():
                     await asyncio.sleep(2.0)
                 elif ask <= (buy_anchor + 0.25):
                     buy_waiting, peak_buy_profit = False, 0.0
-                    await refuse_entry("market=True")
-                    await asyncio.wait_for(connection.create_market_buy_order(symbol=SYMBOL, volume=TRADE_LOT, options={"magic": MAGIC_BUY}), timeout=5.0)
-                    await notify(act("🟢 افتح شراء (عودة للارتكاز)", f"• الارتكاز: `{buy_anchor}`")
-                                 or f"🟢 **فتح شراء جديد لعودة السعر لارتكاز (`{buy_anchor}`)**")
+                    ok, why = await protected_entry(
+                        "buy", SYMBOL, TRADE_LOT, MAGIC_BUY,
+                        reason="return to buy anchor", announce=False)
+                    if ok:
+                        await notify(act("🟢 افتح شراء (عودة للارتكاز)", f"• الارتكاز: `{buy_anchor}`")
+                                     or f"🟢 **فتح شراء جديد لعودة السعر لارتكاز (`{buy_anchor}`)**")
+                    await notify(why)
                     await asyncio.sleep(2.0)
 
             if len(sell_pos) > 0:
@@ -3913,10 +4578,13 @@ async def range_engine():
                     await asyncio.sleep(2.0)
                 elif bid >= (sell_anchor - 0.25):
                     sell_waiting, peak_sell_profit = False, 0.0
-                    await refuse_entry("market=True")
-                    await asyncio.wait_for(connection.create_market_sell_order(symbol=SYMBOL, volume=TRADE_LOT, options={"magic": MAGIC_SELL}), timeout=5.0)
-                    await notify(act("🔴 افتح بيع (عودة للارتكاز)", f"• الارتكاز: `{sell_anchor}`")
-                                 or f"🔴 **فتح بيع جديد لعودة السعر لارتكاز (`{sell_anchor}`)**")
+                    ok, why = await protected_entry(
+                        "sell", SYMBOL, TRADE_LOT, MAGIC_SELL,
+                        reason="return to sell anchor", announce=False)
+                    if ok:
+                        await notify(act("🔴 افتح بيع (عودة للارتكاز)", f"• الارتكاز: `{sell_anchor}`")
+                                     or f"🔴 **فتح بيع جديد لعودة السعر لارتكاز (`{sell_anchor}`)**")
+                    await notify(why)
                     await asyncio.sleep(2.0)
         except Exception as e:
             log.warning(f"Engine iteration error: {e}", exc_info=True)
@@ -4332,6 +5000,23 @@ async def process_update(update):
                     await send_long(
                         await grid.trades_report(connection, SYMBOL, b, a)
                         + "\n" + whoami_line(), markup=keyboard())
+            elif text.startswith("/risk") or text.startswith("/حدود"):
+                _a = text.split()[1].strip().lower() if len(text.split()) > 1 else ""
+                if _a in ("on", "تشغيل"):
+                    write_env_value("RISK_ENABLED", "1")
+                    await send_long("✅ شغّلت حدود المخاطرة.\n♻️ أعيد التشغيل...")
+                    os._exit(0)
+                elif _a in ("off", "ايقاف", "إيقاف"):
+                    # Saying yes to this is saying yes to the state the screenshots
+                    # showed, so it is spelled out rather than acknowledged quietly.
+                    write_env_value("RISK_ENABLED", "0")
+                    await send_long(
+                        "⚠️ *أطفيت كل الحدود* — ماكو وقف إجباري، ماكو سقف لوت، "
+                        "وماكو قاطع.\nترجعها بـ `/risk on`.\n♻️ أعيد التشغيل...")
+                    os._exit(0)
+                else:
+                    await send_long(await risk_report() + "\n" + whoami_line(),
+                                    markup=keyboard())
             elif text.startswith("/spec") or text.startswith("/rules"):
                 if connection is None or grid is None:
                     await send_long("ماكو اتصال — جرّب بعد شوي.", markup=keyboard())
@@ -4627,6 +5312,7 @@ async def main():
             BotCommand("spec", "قواعد الوسيط للأداة ومقارنتها بإعداداتك"),
             BotCommand("trades", "كل صفقة مفتوحة: مين يديرها وشنو يحميها"),
             BotCommand("perf", "الأداء الحقيقي من تاريخ حسابك: /perf 30"),
+            BotCommand("risk", "حدود المخاطرة والتعرّض وحالة قاطع الأمان"),
             BotCommand("why", "ليش الشبكة ما تنصب — يمشي بكل البوابات"),
             BotCommand("hook", "ربط TradingView: الرابط والحالة"),
             BotCommand("grid", "شبكة المضاعفة المكبوحة: الحالة والإعداد"),
@@ -4675,6 +5361,10 @@ async def main():
         supervise("protect", protect_engine),
         supervise("heartbeat", heartbeat_engine),
         supervise("range_break", range_break_engine),
+        # Runs whatever the strategy is doing, and whether or not /pause is on: the
+        # account switch and the stop sweep are protection, and protection does not
+        # take the same breaks the engine does.
+        supervise("risk_engine", risk_engine),
     ]
     if grid is not None:
         # Watching what was handed over is not conditional on the grid running: those

@@ -26,6 +26,14 @@ import math
 import os
 import time
 
+try:
+    # The expectancy arithmetic lives in one place. Importing it here rather than
+    # re-deriving the same formula is the difference between one rule and two copies
+    # that drift - this project has already paid for that lesson twice.
+    import risk as _risk
+except Exception:                      # noqa: BLE001 - a report must never fail to print
+    _risk = None
+
 log = logging.getLogger("harvester.grid")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -977,6 +985,14 @@ async def ensure_entry_stops(conn, positions, bid, ask, notify=None):
     if not hasattr(conn, "modify_position"):
         return 0
     if GRID_STOP_DIST <= 0:
+        # GRID_STOP_DIST=0 means "the grid writes no fixed stop of its own". It must not
+        # also mean "and tears down anybody else's". Once risk.py is enforcing a
+        # money-based cap on every bot position, the loss stop on a grid trade belongs
+        # to that module - and clearing it here would have the two take turns every few
+        # seconds: one writing the stop, the other removing it, the position unprotected
+        # for half of each cycle and the quota spent on the argument. One owner per rule.
+        if _risk is not None and _risk.RISK_ENABLED:
+            return 0
         return await clear_loss_stops(conn, positions, bid, ask, notify)
     placed, skipped = 0, []
     for p in positions:
@@ -2523,6 +2539,20 @@ async def history_report(conn, symbol, days=30, lot=None, contract=None):
     fees = round(sum(abs(float(d.get("commission", 0) or 0))
                      + abs(float(d.get("swap", 0) or 0)) for d in closed), 2)
 
+    # Win rate and profit factor describe the past. These two say which lever moves
+    # it: with a 75.8% win rate the strategy picks direction well, and the only
+    # number standing between it and a profit is how large the losing tail is allowed
+    # to be. `need_al` is that number.
+    if _risk is not None:
+        exp = _risk.expectancy(rate, aw, al)
+        need_al = _risk.breakeven_avg_loss(rate, aw)
+        good_al = _risk.avg_loss_for_pf(rate, aw, 1.3)
+    else:
+        _p = rate / 100.0
+        exp = round(_p * aw - (1 - _p) * al, 3)
+        need_al = round(_p * aw / (1 - _p), 2) if 0 < _p < 1 else None
+        good_al = round(_p * aw / ((1 - _p) * 1.3), 2) if 0 < _p < 1 else None
+
     verdict = ("🟢 موجب" if total > 0 and (pf or 0) > 1.2 else
                "🟡 حدّي" if total > 0 or (pf or 0) > 0.95 else "🔴 سالب")
     return "\n".join([
@@ -2538,6 +2568,13 @@ async def history_report(conn, symbol, days=30, lot=None, contract=None):
         f"• *الصافي: `{total:+g}$`*",
         f"• أسوأ ارتداد متتالي: `{worst:+.2f}$`",
         f"• عمولات وسواب: `{fees}$`",
+        "",
+        f"• *التوقع لكل صفقة: `{exp:+g}$`*"
+        + ("  ← سالب يعني الخسارة بالتصميم مو حظ" if exp < 0 else ""),
+        (f"• بنسبة نجاح `{rate}%`، متوسط الخسارة لازم ينزل إلى `{need_al}$` للتعادل"
+         + (f" وإلى `{good_al}$` لعامل ربح 1.3" if good_al else "")
+         + (f" — هو الآن `{al}$`" if al else "")
+         if need_al else ""),
         "",
         (f"⚠️ نسبة نجاحك `{rate}%` والمطلوب `{need}%` — "
          f"الفرق `{round(need - rate, 1)}` نقطة" if rate < need else
