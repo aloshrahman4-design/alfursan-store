@@ -1,5 +1,36 @@
 [
  {
+  "postId": 8337,
+  "id": "tg8337",
+  "channel": "shamsdolarr",
+  "name": "تراك غزالة ترند",
+  "description": "",
+  "price": 23000,
+  "wholesalePrice": 190000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8337_0.jpg",
+   "catalog/img/8337_1.jpg",
+   "catalog/img/8337_2.jpg",
+   "catalog/img/8337_3.jpg",
+   "catalog/img/8337_4.jpg",
+   "catalog/img/8337_5.jpg",
+   "catalog/img/8337_6.jpg",
+   "catalog/img/8337_7.jpg",
+   "catalog/img/8337_8.jpg",
+   "catalog/img/8337_9.jpg",
+   "catalog/img/8337_10.jpg",
+   "catalog/img/8337_11.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-24T19:25:05+00:00",
+  "link": "https://t.me/shamsdolarr/8351"
+ },
+ {
   "postId": 8330,
   "id": "tg8330",
   "channel": "shamsdolarr",
