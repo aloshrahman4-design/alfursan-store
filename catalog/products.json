@@ -1,5 +1,29 @@
 [
  {
+  "postId": 8410,
+  "id": "tg8410",
+  "channel": "shamsdolarr",
+  "name": "تراك قديفة كوري",
+  "description": "",
+  "price": 22000,
+  "wholesalePrice": 174000,
+  "category": "تراك",
+  "sizes": [
+   "فري سايز"
+  ],
+  "colors": [],
+  "images": [
+   "catalog/img/8410_0.jpg",
+   "catalog/img/8410_1.jpg",
+   "catalog/img/8410_2.jpg",
+   "catalog/img/8410_3.jpg",
+   "catalog/img/8410_4.jpg"
+  ],
+  "video": "",
+  "createdAt": "2026-12-27T11:37:39+00:00",
+  "link": "https://t.me/shamsdolarr/8410"
+ },
+ {
   "postId": 8402,
   "id": "tg8402",
   "channel": "shamsdolarr",
