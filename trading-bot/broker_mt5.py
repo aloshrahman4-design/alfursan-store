@@ -550,6 +550,18 @@ class MT5Broker:
                 continue
         return out
 
+    async def data_path(self):
+        """The terminal's own folder, so the heartbeat lands where an expert can read it.
+
+        Asked of the terminal rather than guessed: a machine with two installations
+        has two of these, and writing to the wrong one means a guardian that never
+        sees a heartbeat and cancels the book on its first timer tick.
+        """
+        info = await self._call(self.mt5.terminal_info)
+        if info is None:
+            return None
+        return getattr(info, "data_path", None) or None
+
     # --- no-ops the engine calls on a MetaApi connection ---------------------------------
     async def wait_synchronized(self, **kw):
         return True

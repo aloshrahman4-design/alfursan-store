@@ -301,6 +301,16 @@ try:
 except Exception as _e:
     compare = None
     log.warning(f"compare unavailable: {_e}")
+try:
+    import hedge          # the recovery order, with the cap the video has no equivalent of
+except Exception as _e:
+    hedge = None
+    log.warning(f"hedge unavailable: {_e}")
+try:
+    import guardian       # the heartbeat the in-terminal expert watches
+except Exception as _e:
+    guardian = None
+    log.warning(f"guardian unavailable: {_e}")
 
 # How far a handed-over trade's stop goes when it has none. Widened at the time
 # to clear whatever minimum the broker is quoting.
@@ -1209,7 +1219,7 @@ async def handle_setkey(text, chat_id, message_id):
 CODE_FILES = ("range_harvester.py", "intel.py", "datafeed.py", "broker_capital.py",
               "broker_paper.py", "grid.py", "entry_safety.py", "range_break.py",
               "backtest_break.py", "order_desk.py", "risk.py", "ledger.py",
-              "broker_mt5.py", "compare.py")
+              "broker_mt5.py", "compare.py", "hedge.py", "guardian.py")
 
 
 BACKUP_DIR = os.path.join(BASE_DIR, ".backup")
@@ -4402,6 +4412,38 @@ async def risk_engine():
         await asyncio.sleep(RISK_TICK_SECS)
 
 
+async def heartbeat_file_engine():
+    """Rewrite the heartbeat the in-terminal guardian watches.
+
+    Only meaningful on a local terminal: the file has to land inside that terminal's
+    own MQL5\\Files folder, which is the only place an expert may read. On any other
+    broker this engine simply idles rather than writing somewhere nothing reads.
+    """
+    if guardian is None:
+        return
+    path, warned = None, False
+    while True:
+        try:
+            if BROKER == "mt5" and connection is not None:
+                if path is None:
+                    dp = await connection.data_path()
+                    path = guardian.heartbeat_path(dp)
+                    if path:
+                        log.info(f"guardian heartbeat -> {path}")
+                if path and not guardian.write_heartbeat(path) and not warned:
+                    warned = True
+                    # Said once: a guardian that never sees a heartbeat will cancel
+                    # the book, so a silent write failure is not a small thing.
+                    await notify("⚠️ **ما أكدر أكتب نبضة الحارس** — "
+                                 f"`{path}`\nالحارس داخل MT5 راح يحسبني ميت ويلغي "
+                                 "الأوامر المعلقة. افحص صلاحيات المجلد.")
+                elif path:
+                    warned = False
+        except Exception as e:
+            log.warning(f"heartbeat file: {e}")
+        await asyncio.sleep(guardian.HEARTBEAT_SECS if guardian else 20)
+
+
 async def risk_report():
     """Every limit, what it is set to, and how close the account is to it right now."""
     if risk is None:
@@ -5442,6 +5484,7 @@ async def main():
         # account switch and the stop sweep are protection, and protection does not
         # take the same breaks the engine does.
         supervise("risk_engine", risk_engine),
+        supervise("heartbeat_file", heartbeat_file_engine),
     ]
     if grid is not None:
         # Watching what was handed over is not conditional on the grid running: those
