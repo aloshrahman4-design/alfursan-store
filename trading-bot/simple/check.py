@@ -81,9 +81,20 @@ def check_terminal(mt5):
     head("٣ · منصة MT5")
     if not mt5.initialize():
         code, msg = mt5.last_error()
-        bad(f"ما كدرت أتصل بالمنصة ({code}: {msg})",
-            "افتح منصة MT5، سجّل دخول، وخلّيها مفتوحة · "
-            "وتأكد Tools → Options → Expert Advisors → Allow algorithmic trading")
+        # Two very different failures arrive through one code. When the terminal
+        # is installed but shut, initialize() starts it; the only way to get
+        # "not found" is that there is no 64-bit MT5 on this machine at all.
+        # Telling that reader to tick a checkbox inside a program they do not
+        # have sends them hunting for a menu that cannot exist.
+        if "not found" in str(msg).lower():
+            bad(f"منصة MT5 مو منصّبة على هذا الجهاز ({code}: {msg})",
+                "نزّل MetaTrader 5 لويندوز من موقع وسيطك (Vantage) ونصّبه · "
+                "بعدها سجّل دخول بحسابك وخلّي المنصة مفتوحة · "
+                "منصة الموبايل ما تنفع — الحزمة تحتاج النسخة المنصّبة على الويندوز")
+        else:
+            bad(f"ما كدرت أتصل بالمنصة ({code}: {msg})",
+                "افتح منصة MT5، سجّل دخول، وخلّيها مفتوحة · "
+                "وتأكد Tools → Options → Expert Advisors → Allow algorithmic trading")
         return False
     t = mt5.terminal_info()
     if t:

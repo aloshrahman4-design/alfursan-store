@@ -156,6 +156,34 @@ try:
     yes("also with the fix", "py install 3.14" in out)
     _cv.problems.clear(); _cv.notes.clear()
 
+    print("\n--- a missing terminal is not a settings problem ---")
+    import check
+    # One error code covers both, but the fixes have nothing in common: a closed
+    # terminal is started by initialize() itself, so "not found" can only mean
+    # there is no MT5 on the machine. Pointing that reader at a checkbox inside
+    # MT5 sends them looking for a menu in a program they have not got.
+    def term(code, msg):
+        check.problems.clear(); check.notes.clear()
+        fake = types.SimpleNamespace(initialize=lambda: False,
+                                     last_error=lambda: (code, msg))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            res = check.check_terminal(fake)
+        return res, buf.getvalue()
+
+    r, out = term(-10003, "IPC initialize failed, MetaTrader 5 x64 not found")
+    no("a missing terminal fails the check", r)
+    yes("and says it is not installed", "مو منصّبة" in out)
+    yes("pointing at the broker's download", "Vantage" in out)
+    yes("and ruling out the phone app", "الموبايل" in out)
+    no("without sending him into a menu he has no program for",
+       "Allow algorithmic trading" in out)
+    r, out = term(-10005, "IPC timeout")
+    no("any other failure still fails", r)
+    yes("but that one does point at the menu", "Allow algorithmic trading" in out)
+    no("and does not claim it is missing", "مو منصّبة" in out)
+    check.problems.clear(); check.notes.clear()
+
     print("\n--- the preflight result is written where Arabic can be read ---")
     # The console font Windows ships with has no Arabic glyphs, so the owner saw
     # a passing preflight as rows of boxes. Notepad renders it; the file has to
