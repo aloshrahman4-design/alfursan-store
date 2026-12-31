@@ -157,6 +157,35 @@ def get_settings():
 
 
 # --- 4 ------------------------------------------------------------------------------
+REPORT = os.path.join(HERE, "report.txt")
+
+
+def show_report(text):
+    """Put the preflight result somewhere the owner can actually read it.
+
+    The console font Windows ships with by default carries no Arabic glyphs, so
+    every Arabic line arrives as a row of empty boxes while the Latin words
+    around it render fine. The owner hit exactly that: a passing run he could
+    not read. Notepad renders the same text correctly, and the preflight result
+    is the one output he must be able to read before any money is at risk.
+
+    The BOM is what tells an older Notepad the file is UTF-8, and CRLF is what
+    stops it running every line together.
+    """
+    try:
+        with open(REPORT, "w", encoding="utf-8-sig", newline="\r\n") as f:
+            f.write(text)
+    except OSError:
+        return False
+    if os.name != "nt":
+        return False
+    try:
+        subprocess.Popen(["notepad.exe", REPORT])
+    except OSError:
+        return False
+    return True
+
+
 def preflight(s):
     step(4, "فحص الجاهزية — ما يفتح ولا صفقة")
     env = dict(os.environ, SIMPLE_TG_TOKEN=s["TOKEN"], PYTHONIOENCODING="utf-8")
@@ -164,7 +193,17 @@ def preflight(s):
         env["SIMPLE_TG_CHAT"] = s["CHAT"]
     r = subprocess.run([sys.executable, os.path.join(HERE, "check.py"),
                         "--symbol", s.get("SYMBOL", "XAUUSD"),
-                        "--lot", "0.01", "--stop", "5"], env=env)
+                        "--lot", "0.01", "--stop", "5"], env=env,
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    out = (r.stdout or "") + (r.stderr or "")
+    print(out, end="", flush=True)
+    if show_report(out):
+        # ASCII on purpose: if the console could render Arabic the owner would
+        # not need this line at all.
+        say()
+        say("  >>> The same result just opened in Notepad, where Arabic reads")
+        say("      properly. File: report.txt")
     if r.returncode == 0:
         return True
     say()
@@ -219,6 +258,10 @@ def main():
     say("  ╔════════════════════════════════════════════════════╗")
     say("  ║           البوت المبسّط — تشغيل كامل               ║")
     say("  ╚════════════════════════════════════════════════════╝")
+    # ASCII on purpose. A reader who needs this cannot read a word of Arabic on
+    # screen, so saying it in Arabic would be saying nothing.
+    say("  Seeing boxes instead of Arabic? Right-click this window's title bar")
+    say("  -> Properties -> Font -> pick \"Courier New\" -> OK.")
     check_python()
     check_packages()
     s = get_settings()

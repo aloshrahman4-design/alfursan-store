@@ -5,7 +5,7 @@ account believing it was looked at. Each failure below is one the owner can
 really hit on a Vantage live account, and the check is asked to name it and give
 the fix.
 """
-import io, os, sys, types, contextlib, json, urllib.request
+import io, os, sys, types, contextlib, json, urllib.request, tempfile, shutil
 
 TG_OK = {"ok": True, "result": {"username": "my_test_bot"}}
 class _Resp:
@@ -155,6 +155,39 @@ try:
     no("3.8 is refused", r)
     yes("also with the fix", "py install 3.14" in out)
     _cv.problems.clear(); _cv.notes.clear()
+
+    print("\n--- the preflight result is written where Arabic can be read ---")
+    # The console font Windows ships with has no Arabic glyphs, so the owner saw
+    # a passing preflight as rows of boxes. Notepad renders it; the file has to
+    # survive the trip for that to help.
+    import importlib.util as _ilu
+    _sp = _ilu.spec_from_file_location("setup_mod",
+                                       os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                    "setup.py"))
+    _setup = _ilu.module_from_spec(_sp)
+    _sp.loader.exec_module(_setup)
+
+    _tmp = tempfile.mkdtemp()
+    _setup.REPORT = os.path.join(_tmp, "report.txt")
+    _text = "  ✅ بايثون 3.14.11 — مدعومة\n  ❌ الرمز XAUUSD مو موجود\n"
+    _setup.show_report(_text)
+    yes("the report file is written", os.path.exists(_setup.REPORT))
+    _raw = open(_setup.REPORT, "rb").read()
+    yes("carrying the BOM older Notepad needs to read it as UTF-8",
+        _raw.startswith(b"\xef\xbb\xbf"))
+    yes("and CRLF, so Notepad keeps the lines apart", _raw.count(b"\r\n") == 2)
+    yes("the Arabic survives the round trip",
+        open(_setup.REPORT, encoding="utf-8-sig").read() == _text)
+    _setup.REPORT = os.path.join(_tmp, "no", "such", "dir", "report.txt")
+    _no_crash = True
+    try:
+        _r = _setup.show_report(_text)
+    except Exception:
+        _no_crash = False
+        _r = None
+    yes("an unwritable path does not crash the run", _no_crash)
+    no("and reports that it showed nothing", _r)
+    shutil.rmtree(_tmp, ignore_errors=True)
 
     print("\n--- a demo account reads as a demo account ---")
     code, out = run(["--symbol", "XAUUSD+"], trade_mode=0)
