@@ -185,6 +185,10 @@ try:
     yes("named as netting", "Netting" in out)
     yes("saying the sell closes the buy", "تسكّر" in out)
     yes("and warning that nothing will error", "ما تطلع رسالة خطأ" in out)
+    # Naming the fault is half of it. A refusal that does not say what to do
+    # about it just stops him with no way forward.
+    yes("and saying what to actually do about it",
+        "حساب Hedge" in out and "Vantage" in out)
     out, probs, _ = acct(1)
     yes("an exchange account is refused too", probs)
     out, probs, notes = acct(None)
