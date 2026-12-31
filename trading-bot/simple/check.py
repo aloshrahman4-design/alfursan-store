@@ -125,6 +125,26 @@ def check_account(mt5):
     ok(f"الرصيد {a.balance:,.2f} {a.currency} · رأس المال {a.equity:,.2f}")
     if a.margin_free is not None:
         ok(f"الهامش المتاح {a.margin_free:,.2f}")
+    # The whole design is a two-sided ladder: buys above price and sells below,
+    # held at the same time on one symbol. Netting cannot hold both - the broker
+    # merges them into one net position, so a sell rung filling against an open
+    # buy silently closes it instead of opening anything. Nothing errors; the
+    # basket just never forms, and the arithmetic in basket.py describes a book
+    # that does not exist. Hedging is a property of the account, not a setting,
+    # so the only honest answer is to refuse before a single order is sent.
+    modes = {0: "Netting", 1: "Exchange", 2: "Hedging"}
+    mm = getattr(a, "margin_mode", None)
+    if mm is None:
+        warn("ما كدرت أقرا نوع الحساب (Hedge لو Netting)",
+             "شوف عنوان نافذة MT5 — لازم يكتب Hedge")
+    elif int(mm) == 2:
+        ok("الحساب Hedge — يقدر يمسك شراء وبيع سوا ✓")
+    else:
+        bad(f"الحساب {modes.get(int(mm), mm)} مو Hedge",
+            "البوت يحط شراء وبيع على نفس الرمز بنفس الوقت · "
+            "بحساب Netting الوسيط يدمجهم، فصفقة البيع تسكّر الشراء بدل ما تفتح · "
+            "ما تطلع رسالة خطأ، بس السلة ما تتكوّن أبداً · "
+            "افتح حساب Hedge من بوابة Vantage، أو لا تشغّل هذا البوت على هذا الحساب")
     if not a.trade_allowed:
         bad("الحساب ما يسمح بالتداول", "كلّم وسيطك — الحساب قد يكون للقراءة فقط")
     if a.balance < 50:

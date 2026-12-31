@@ -156,6 +156,42 @@ try:
     yes("also with the fix", "py install 3.14" in out)
     _cv.problems.clear(); _cv.notes.clear()
 
+    print("\n--- a netting account cannot hold the two-sided ladder ---")
+    # basket.py holds buys above price and sells below at the same time. On a
+    # netting account the broker merges them, so a filling sell closes an open
+    # buy instead of opening anything - no error, no basket, and the arithmetic
+    # describes a book that does not exist. It has to be refused up front.
+    import check as _ck
+
+    def acct(margin_mode):
+        _ck.problems.clear(); _ck.notes.clear()
+        a = types.SimpleNamespace(login=35989937, server="VantageMarkets-Live 8",
+                                  company="Vantage", trade_mode=2, balance=200.0,
+                                  equity=190.0, currency="USD", margin_free=180.0,
+                                  trade_allowed=True)
+        if margin_mode is not None:
+            a.margin_mode = margin_mode
+        fake = types.SimpleNamespace(account_info=lambda: a)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            _ck.check_account(fake)
+        return buf.getvalue(), list(_ck.problems), list(_ck.notes)
+
+    out, probs, _ = acct(2)
+    yes("a hedging account passes", "Hedge" in out)
+    no("with nothing flagged", probs)
+    out, probs, _ = acct(0)
+    yes("a netting account is a real problem", probs)
+    yes("named as netting", "Netting" in out)
+    yes("saying the sell closes the buy", "تسكّر" in out)
+    yes("and warning that nothing will error", "ما تطلع رسالة خطأ" in out)
+    out, probs, _ = acct(1)
+    yes("an exchange account is refused too", probs)
+    out, probs, notes = acct(None)
+    no("an unreadable mode is not called a failure", probs)
+    yes("but it is not passed over in silence", notes)
+    _ck.problems.clear(); _ck.notes.clear()
+
     print("\n--- a missing terminal is not a settings problem ---")
     import check
     # One error code covers both, but the fixes have nothing in common: a closed
