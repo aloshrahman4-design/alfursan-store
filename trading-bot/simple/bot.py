@@ -309,14 +309,40 @@ class Engine:
 
     # --- job two: the ladder --------------------------------------------------------
     def rearm(self, mid, positions, orders):
-        if len(positions) >= self.cfg.max_positions:
-            log.info(f"   وصلت حد الصفقات ({self.cfg.max_positions}) — ما أضيف أوامر")
-            return
         want = basket.ladder(mid, self.cfg)
         tol = self.cfg.step / 2.0
         gap = self.b.min_gap()
+
+        # Clear rungs the ladder has moved past. Without this the book grows every
+        # time the price trends: the ladder is rebuilt around the new price while
+        # the old rungs sit there, so a steady move leaves a sprawl of orders far
+        # from the market that would all fill at once on a sharp reversal.
         for side in ("buy", "sell"):
-            have = [o["price"] for o in orders if o["side"] == side]
+            mine = [o for o in orders if o["side"] == side]
+            dead = basket.stale([o["price"] for o in mine], want[side], tol)
+            for price in dead:
+                for o in mine:
+                    if abs(o["price"] - price) <= 1e-9 and self.b.cancel(o["id"]):
+                        log.info(f"   ألغيت {side} stop عند {price} — السلّم تحرك")
+                        break
+
+        # At the cap, clear the book instead of merely declining to add to it.
+        # Orders already placed go on filling regardless, so a cap that only stops
+        # new ones is not a cap: it was measured letting 6 positions open against
+        # a limit of 4. This runs after the cleanup above, never instead of it.
+        if len(positions) >= self.cfg.max_positions:
+            left = [o for o in orders
+                    if basket.missing([o["price"]], want["buy"] + want["sell"], tol) == []]
+            for o in left:
+                self.b.cancel(o["id"])
+            log.info(f"   وصلت حد الصفقات ({self.cfg.max_positions}) — "
+                     f"ألغيت `{len(left)}` أمر وما أضيف جديد")
+            return
+
+        for side in ("buy", "sell"):
+            have = [o["price"] for o in orders
+                    if o["side"] == side
+                    and basket.missing([o["price"]], want[side], tol) == []]
             for price in basket.missing(want[side], have, tol):
                 if abs(price - mid) < gap:
                     continue                 # the broker would refuse it anyway

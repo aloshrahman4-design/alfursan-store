@@ -225,7 +225,52 @@ try:
        len(br4.get_orders()), first)
     br4.price = 4010.00
     e4.step()
-    yes("but a 10$ move genuinely is a new one", len(br4.get_orders()) > first)
+    yes("but a 10$ move genuinely is a new one", len(br4.get_orders()) > 0)
+    # ...and the rungs it moved past must be CLEARED, not left behind. Without
+    # this a trending market leaves a sprawl of far orders that would all fill
+    # at once on a sharp reversal.
+    eq("the old ladder is cancelled, not left behind", len(br4.get_orders()), first)
+    yes("and nothing is left more than one ladder away from the price",
+        all(abs(o["price"] - 4010.00) <= cfg.first_gap + cfg.levels * cfg.step + 1e-9
+            for o in br4.get_orders()))
+
+    print("\n--- a trending market does not grow the book ---")
+    br5 = T.DryBroker(cfg, start=4000.0, drift=-0.30, vol=0.0, seed=1)
+    e5 = T.Engine(br5, cfg)
+    worst = 0
+    for _ in range(30):
+        br5.tick(); e5.step()
+        worst = max(worst, len(br5.get_orders()))
+    rungs = cfg.levels * 2
+    yes(f"after 30 trending ticks the book never exceeded {rungs + 2}", worst <= rungs + 2)
+    yes("and ends at one ladder's worth", len(br5.get_orders()) <= rungs)
+    reach = cfg.first_gap + cfg.levels * cfg.step
+    yes(f"with nothing stranded further than {reach + cfg.step}$ from the price",
+        all(abs(o["price"] - br5.price) <= reach + cfg.step
+            for o in br5.get_orders()))
+
+    print("\n--- the position cap is a cap, not a suggestion ---")
+    # A cap that only declines to place new orders is not a cap: the ones already
+    # on the book go on filling. Measured letting 6 positions open against 4.
+    hard = B.Config(digits=2, contract=100.0, lot=0.01, levels=2, step=1.0,
+                    first_gap=0.5, stop_dollars=10.0, secure_at=0.30,
+                    give_back=0.20, max_positions=4, max_loss=40.0)
+    br6 = T.DryBroker(hard, start=4000.0, drift=-0.30, vol=0.0, seed=1)
+    e6 = T.Engine(br6, hard)
+    most_pos, most_far = 0, 0.0
+    for _ in range(30):
+        br6.tick(); e6.step()
+        most_pos = max(most_pos, len(br6.get_positions()))
+        if br6.get_orders():
+            most_far = max(most_far, max(abs(o["price"] - br6.price)
+                                         for o in br6.get_orders()))
+    eq(f"it never exceeds {hard.max_positions} open positions", most_pos, hard.max_positions)
+    yes("and at the cap it CLEARS the pendings rather than letting them fill",
+        len(br6.get_orders()) == 0 or len(br6.get_positions()) < hard.max_positions)
+    # The cleanup must run even at the cap - otherwise stale rungs are stranded
+    # forever, which is exactly how three orders ended up 8$ from the price.
+    yes("nothing is ever stranded far from the price, even at the cap",
+        most_far <= hard.first_gap + hard.levels * hard.step + hard.step)
 
     print("\n--- the bot refuses when it cannot see ---")
     class Blind(T.DryBroker):
