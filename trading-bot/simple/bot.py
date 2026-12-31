@@ -142,9 +142,18 @@ class MT5Broker:
                              "افتح المنصة وسجّل دخول، وجرّب مرة ثانية.")
         info = mt5.symbol_info(cfg.symbol)
         if info is None:
-            raise SystemExit(f"ماكو أداة اسمها {cfg.symbol} عند وسيطك. "
-                             "افتح Market Watch وشوف الاسم الصحيح.")
-        mt5.symbol_select(cfg.symbol, True)
+            # Brokers rename things. Vantage, for one, may carry gold as XAUUSD+
+            # or GOLD rather than XAUUSD, and a first run that dies on a name is
+            # a wasted run. Find the near misses and name them.
+            found = self.find_symbol(cfg.symbol)
+            hint = ("\nالموجود عند وسيطك:\n  " + "\n  ".join(found)
+                    if found else "\nما لگيت ولا اسم قريب.")
+            raise SystemExit(f"ماكو أداة اسمها {cfg.symbol} عند وسيطك.{hint}\n"
+                             f"شغّلها بالاسم الصحيح:  --symbol <الاسم>\n"
+                             f"أو اعرض الكل:  python bot.py --live --list-symbols")
+        if not mt5.symbol_select(cfg.symbol, True):
+            raise SystemExit(f"ما كدرت أضيف {cfg.symbol} لـMarket Watch. "
+                             "افتحه يدوي بالمنصة وجرّب مرة ثانية.")
         # Read the real numbers instead of trusting the defaults above. A gold
         # contract is 100 oz and a bitcoin one is a single coin: getting this wrong
         # is a hundredfold error in every dollar figure the bot computes.
@@ -152,6 +161,37 @@ class MT5Broker:
         cfg.digits = int(info.digits)
         self.info = info
         self.magic = 20261231
+
+    def find_symbol(self, wanted):
+        """Names at this broker that look like the one asked for."""
+        all_syms = self.mt5.symbols_get()
+        if not all_syms:
+            return []
+        want = (wanted or "").upper().strip()
+        # The stem without a broker's decoration: XAUUSD+ -> XAUUSD, GOLD.m -> GOLD
+        stem = "".join(ch for ch in want if ch.isalnum())
+        alias = {"XAUUSD": ("XAU", "GOLD"), "XAGUSD": ("XAG", "SILVER"),
+                 "BTCUSD": ("BTC", "BITCOIN")}.get(want, (stem[:3],) if stem else ())
+        hits = []
+        for s_ in all_syms:
+            n = s_.name.upper()
+            if stem and stem in "".join(ch for ch in n if ch.isalnum()):
+                hits.append(s_.name)
+            elif any(a and a in n for a in alias):
+                hits.append(s_.name)
+        return sorted(set(hits))[:25]
+
+    def describe(self, name):
+        """What this broker says about one instrument, in the bot's own terms."""
+        i = self.mt5.symbol_info(name)
+        if i is None:
+            return None
+        return {"symbol": i.name, "digits": int(i.digits),
+                "contract": float(i.trade_contract_size),
+                "min_lot": float(i.volume_min), "lot_step": float(i.volume_step),
+                "max_lot": float(i.volume_max),
+                "stops_level": int(i.trade_stops_level),
+                "spread": int(i.spread)}
 
     def _filling(self):
         flags = int(getattr(self.info, "filling_mode", 0))
@@ -369,6 +409,8 @@ def main():
     ap.add_argument("--drift", type=float, default=-0.05,
                     help="للتجربة: اتجاه السعر (سالب = نازل)")
     ap.add_argument("--i-know-this-is-a-real-account", action="store_true")
+    ap.add_argument("--list-symbols", action="store_true",
+                    help="اعرض أسماء الأدوات عند وسيطك وأوقف")
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
@@ -378,6 +420,24 @@ def main():
     if a.dry:
         b = DryBroker(CFG, drift=a.drift, seed=a.seed)
         log.info("🧪 تجربة بدون وسيط — ماكو فلوس ولا اتصال")
+    elif a.list_symbols:
+        import MetaTrader5 as mt5                      # noqa: N813
+        if not mt5.initialize():
+            raise SystemExit(f"ما كدرت أتصل بمنصة MT5: {mt5.last_error()}")
+        rows = mt5.symbols_get() or []
+        want = a.symbol.upper()
+        stem = "".join(c for c in want if c.isalnum())[:3]
+        print(f"\nعدد الأدوات عند وسيطك: {len(rows)}")
+        print(f"اللي تشبه {a.symbol}:\n")
+        for s_ in rows:
+            n = s_.name.upper()
+            if stem and (stem in n or "GOLD" in n or "XAU" in n):
+                print(f"  {s_.name:16} عقد {s_.trade_contract_size:<10g} "
+                      f"خانات {s_.digits}  أقل لوت {s_.volume_min:<6g} "
+                      f"خطوة {s_.volume_step:<6g} فرق {s_.spread}")
+        print("\nشغّلها بـ:  --symbol <الاسم بالضبط>")
+        mt5.shutdown()
+        return 0
     else:
         b = MT5Broker(CFG)
         acct = b.account()

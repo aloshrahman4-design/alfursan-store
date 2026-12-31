@@ -287,6 +287,55 @@ try:
                       "stop": 3990.0, "profit": 0.0} for i in range(2)]
     T.Engine(br3, cap).step()
     eq("at the position cap it adds no new rungs", len(br3.get_orders()), 0)
+    print("\n--- a broker that renames things ---")
+    # Vantage carries gold as XAUUSD+, not XAUUSD. A first live run that dies on
+    # a name is a wasted run, so the near misses are found and named.
+    import types
+    class _S:
+        def __init__(s_, name, cs=100.0, d=2):
+            s_.name, s_.trade_contract_size, s_.digits = name, cs, d
+            s_.volume_min = s_.volume_step = 0.01
+            s_.volume_max, s_.trade_stops_level = 50.0, 20
+            s_.spread, s_.filling_mode = 32, 1
+    book = [_S("XAUUSD+"), _S("XAGUSD+", 5000.0, 3), _S("GOLD.std"),
+            _S("EURUSD+", 100000.0, 5), _S("BTCUSD+", 1.0), _S("US30+", 1.0, 1)]
+    fake = types.ModuleType("MetaTrader5")
+    fake.initialize = lambda *a, **k: True
+    fake.last_error = lambda: (0, "ok")
+    fake.symbols_get = lambda: book
+    fake.symbol_info = lambda n: next((x for x in book if x.name == n), None)
+    fake.symbol_select = lambda n, b_: True
+    fake.account_info = lambda: types.SimpleNamespace(balance=100.0, equity=100.0,
+                                                      trade_mode=2)
+    sys.modules["MetaTrader5"] = fake
+
+    try:
+        T.MT5Broker(B.Config(symbol="XAUUSD"))
+        died = ""
+    except SystemExit as e:
+        died = str(e)
+    yes("a name the broker does not carry stops the run", died)
+    yes("and the message names the one that IS there", "XAUUSD+" in died)
+    yes("and the other gold too", "GOLD.std" in died)
+    no("without offering something unrelated", "EURUSD+" in died)
+    no("or the index", "US30+" in died)
+
+    cfg7 = B.Config(symbol="XAUUSD+")
+    br7 = T.MT5Broker(cfg7)
+    near("the real contract size is read from the broker", cfg7.contract, 100.0)
+    eq("and the real digits", cfg7.digits, 2)
+    d7 = br7.describe("XAUUSD+")
+    near("the broker's own minimum stop distance is read", d7["stops_level"], 20)
+    near("which is 0.20$ of price on a 2-digit symbol",
+         d7["stops_level"] * (10 ** -d7["digits"]), 0.20)
+    # Bitcoin is one coin a lot, not a hundred. Reading it wrong is a 100x error.
+    cfg8 = B.Config(symbol="BTCUSD+")
+    T.MT5Broker(cfg8)
+    near("bitcoin reads as 1 coin a lot, not 100", cfg8.contract, 1.0)
+    near("so a 10$ stop on 0.05 BTC is 200$ of price",
+         B.money_to_distance(10.0, 0.05, cfg8.contract)
+         if hasattr(B, "money_to_distance") else 10.0 / (0.05 * cfg8.contract), 200.0)
+    del sys.modules["MetaTrader5"]
 except Exception:
     import traceback; traceback.print_exc()
     print(); print("CRASHED - the run aborted, remaining checks never ran")
