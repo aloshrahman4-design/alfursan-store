@@ -1,0 +1,249 @@
+"""The preflight. Run: python3 test_check.py
+
+A check that misses a problem is worse than no check: it sends someone to a live
+account believing it was looked at. Each failure below is one the owner can
+really hit on a Vantage live account, and the check is asked to name it and give
+the fix.
+"""
+import io, os, sys, types, contextlib, json, urllib.request
+
+TG_OK = {"ok": True, "result": {"username": "my_test_bot"}}
+class _Resp:
+    def __init__(self, payload): self._p = json.dumps(payload).encode()
+    def read(self): return self._p
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+def _stub_urlopen(url, timeout=None):
+    return _Resp(TG_OK)
+urllib.request.urlopen = _stub_urlopen
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+FAIL = 0
+def yes(n, g):
+    global FAIL
+    if not g: FAIL += 1
+    print(("PASS " if g else "FAIL ") + n + ("" if g else f"   got={g!r}"))
+def no(n, g):
+    global FAIL
+    if g: FAIL += 1
+    print(("PASS " if not g else "FAIL ") + n + ("" if not g else f"   got={g!r}"))
+def eq(n, g, w):
+    global FAIL
+    ok_ = g == w
+    if not ok_: FAIL += 1
+    print(("PASS " if ok_ else "FAIL ") + n + ("" if ok_ else f"   got={g!r} want={w!r}"))
+
+
+def fake_mt5(**kw):
+    o = {"init": True, "trade_allowed": True, "connected": True, "symbol_ok": True,
+         "trade_mode": 2, "balance": 100.0, "stops_level": 20, "spread": 32,
+         "tick": True, "account": True, "contract": 100.0, "digits": 2}
+    o.update(kw)
+    class S:
+        def __init__(s, name, cs=None, d=None):
+            s.name = name
+            s.trade_contract_size = o["contract"] if cs is None else cs
+            s.digits = o["digits"] if d is None else d
+            s.volume_min = s.volume_step = 0.01
+            s.volume_max, s.trade_stops_level = 50.0, o["stops_level"]
+            s.spread, s.filling_mode = o["spread"], 1
+    BOOK = [S("XAUUSD+"), S("GOLD.std"), S("EURUSD+", 100000.0, 5),
+            S("BTCUSD+", 1.0), S("US30+", 1.0, 1)]
+    m = types.ModuleType("MetaTrader5"); m.__version__ = "5.0.45"
+    m.initialize = lambda *a, **k: o["init"]
+    m.last_error = lambda: (-10003, "IPC initialize failed")
+    m.shutdown = lambda: None
+    m.terminal_info = lambda: types.SimpleNamespace(
+        name="MetaTrader 5", build=4755,
+        trade_allowed=o["trade_allowed"], connected=o["connected"])
+    m.account_info = (lambda: types.SimpleNamespace(
+        login=35989937, server="VantageMarkets-Live 8",
+        company="Vantage Global Prime LLP", trade_mode=o["trade_mode"],
+        balance=o["balance"], equity=o["balance"], currency="USD",
+        margin_free=o["balance"], trade_allowed=True)) if o["account"] else (lambda: None)
+    m.symbols_get = lambda: BOOK
+    m.symbol_info = (lambda n: next((x for x in BOOK if x.name == n), None)) \
+        if o["symbol_ok"] else (lambda n: None)
+    m.symbol_select = lambda n, b: True
+    m.symbol_info_tick = (lambda n: types.SimpleNamespace(
+        bid=4130.00, ask=4130.00 + o["spread"] * (10 ** -o["digits"]))) \
+        if o["tick"] else (lambda n: None)
+    return m
+
+
+def run(argv, **kw):
+    """One whole preflight; returns (exit code, everything it printed)."""
+    sys.modules["MetaTrader5"] = fake_mt5(**kw)
+    for mod in ("check",):
+        sys.modules.pop(mod, None)
+    import check
+    buf = io.StringIO()
+    old = sys.argv
+    sys.argv = ["check.py"] + argv
+    try:
+        with contextlib.redirect_stdout(buf):
+            code = check.main()
+    finally:
+        sys.argv = old
+    return code, buf.getvalue()
+
+def problem(out, text):
+    """True only if `text` is a real failure - warnings never reach the summary."""
+    if "مشكلة لازم تنحل" not in out:
+        return False
+    return text in out.split("مشكلة لازم تنحل", 1)[1]
+
+def line_with(out, needle):
+    for ln in out.splitlines():
+        if needle in ln:
+            return ln
+    return ""
+
+# Telegram is configured for every case below, so the only thing that can put a
+# problem in the summary is the thing each case is actually testing.
+GOOD_TG = {"SIMPLE_TG_TOKEN": "1234567890:AAEabcdefghijklmnopqrstuvwxyz123456",
+           "SIMPLE_TG_CHAT": "987654321"}
+os.environ.update(GOOD_TG)
+
+try:
+    print("--- a healthy terminal ---")
+    code, out = run(["--symbol", "XAUUSD+", "--lot", "0.01", "--stop", "5"])
+    eq("a healthy terminal passes clean", code, 0)
+    yes("it reports the broker by name", "Vantage" in out)
+    yes("and the server", "VantageMarkets-Live 8" in out)
+    yes("and the login", "35989937" in out)
+    yes("a live account is called out in red", "🔴" in out and "حقيقي" in out)
+    yes("the contract size is read, not assumed", "حجم العقد 100" in out)
+    yes("the broker's own stop floor is reported", "أقل مسافة وقف" in out)
+    yes("so is the spread cost per trade", "كلفة الفرق" in out)
+    yes("and the worst case in money AND percent", "من الرصيد" in out)
+
+
+    print("\n--- a demo account reads as a demo account ---")
+    code, out = run(["--symbol", "XAUUSD+"], trade_mode=0)
+    yes("named as demo", "تجريبي" in out)
+    no("and not flagged red", "🔴 النوع" in out)
+
+    print("\n--- the terminal is not open ---")
+    code, out = run(["--symbol", "XAUUSD+"], init=False)
+    yes("it says it could not connect", "ما كدرت أتصل بالمنصة" in out)
+    yes("with the broker's own error code", "-10003" in out)
+    yes("and tells him to open and log in", "افتح منصة MT5" in out)
+    # A dead terminal is a FAILURE, not a note - it must reach the summary.
+    yes("and it counts as a real problem", problem(out, "ما كدرت أتصل بالمنصة"))
+    eq("so the run fails", code, 1)
+    no("it does not pretend to know the account", "35989937" in out)
+
+    print("\n--- algorithmic trading is switched off ---")
+    code, out = run(["--symbol", "XAUUSD+"], trade_allowed=False)
+    yes("it is caught", "التداول الآلي مقفل" in out)
+    yes("with the exact menu path", "Expert Advisors" in out)
+    yes("as a real problem", problem(out, "التداول الآلي مقفل"))
+    eq("and fails", code, 1)
+
+    print("\n--- the terminal is open but offline ---")
+    code, out = run(["--symbol", "XAUUSD+"], connected=False)
+    yes("it is caught", "مو متصلة بالخادم" in out)
+    yes("as a real problem", problem(out, "مو متصلة بالخادم"))
+    eq("and fails", code, 1)
+
+    print("\n--- the instrument has another name (his likely case) ---")
+    code, out = run(["--symbol", "XAUUSD"], symbol_ok=False)
+    yes("it says the name is not there", "ماكو أداة بهذا الاسم" in out)
+    yes("and offers the real one", "XAUUSD+" in out)
+    yes("and the other gold", "GOLD.std" in out)
+    no("without suggesting a currency pair", "EURUSD+" in out)
+    no("or an index", "US30+" in out)
+    yes("as a real problem", problem(out, "ماكو أداة بهذا الاسم"))
+    eq("and fails", code, 1)
+
+    print("\n--- the stop is tighter than the broker allows ---")
+    code, out = run(["--symbol", "XAUUSD+", "--lot", "0.01", "--stop", "0.30"],
+                    stops_level=500)
+    yes("it is caught", "أقرب من حد الوسيط" in out)
+    # The number that matters: the bot widens the stop to the broker's floor, so
+    # the loss that applies is the floor's. Printing what he typed would mislead
+    # in the one case he most needs the truth.
+    yes("it reports the loss the broker would really enforce", "5.00$" in out)
+    yes("and says plainly it is not the figure he asked for", "مو 0.30$" in out)
+    # The worst-case line must quote the ENFORCED loss. Printing the figure he
+    # typed is a lie in the one case where he most needs the truth.
+    worst = line_with(out, "أقصى خسارة")
+    yes(f"the worst-case line quotes 5.00$, not 0.30$  [{worst.strip()}]",
+        "5.00$" in worst)
+    no("it does not quote the figure he asked for", "0.30$" in worst)
+    yes("and is flagged, not ticked", "⚠️" in worst)
+    yes("as a real problem", problem(out, "أقرب من حد الوسيط"))
+    eq("and fails", code, 1)
+
+    print("\n--- the market is shut ---")
+    code, out = run(["--symbol", "XAUUSD+"], tick=False)
+    yes("it says so", "السوق مغلق" in out)
+    yes("and when gold trades", "الاثنين" in out)
+    no("but does not call it a failure", "❌ ماكو سعر" in out)
+
+    print("\n--- a tiny account ---")
+    code, out = run(["--symbol", "XAUUSD+"], balance=30.0)
+    yes("it warns about the size", "الرصيد" in out and "صغير" in out)
+
+    print("\n--- bitcoin is one coin a lot, not a hundred ounces ---")
+    code, out = run(["--symbol", "BTCUSD+", "--lot", "0.05", "--stop", "10"])
+    yes("the contract size is read as 1", "حجم العقد 1" in out)
+    # 10$ over 0.05 coins is 200$ of price. Reading 100 would say 2$ - a
+    # hundredfold error that would place the stop almost on top of the entry.
+    yes("so the stop distance is 200, not 2", "200.00" in out)
+
+    print("\n--- Telegram ---")
+    os.environ["SIMPLE_TG_TOKEN"] = "not-a-token"
+    code, out = run(["--symbol", "XAUUSD+"])
+    yes("a malformed token is rejected before any network call",
+        "شكل التوكن غلط" in out)
+    os.environ["SIMPLE_TG_TOKEN"] = "1234567890:AAEabcdefghijklmnopqrstuvwxyz123456"
+    os.environ["SIMPLE_TG_CHAT"] = "not-a-number"
+    code, out = run(["--symbol", "XAUUSD+"])
+    yes("a non-numeric chat id is rejected", "مو رقم" in out)
+    os.environ.pop("SIMPLE_TG_TOKEN"); os.environ.pop("SIMPLE_TG_CHAT")
+    code, out = run(["--symbol", "XAUUSD+"])
+    yes("a missing token is a failure, not a note",
+        problem(out, "ماكو SIMPLE_TG_TOKEN"))
+    yes("and points at BotFather", "BotFather" in out)
+    os.environ.update(GOOD_TG)
+
+    print("\n--- the token must not be inside a file ---")
+    import tempfile, check as _chk
+    tok = "1234567890:AAEabcdefghijklmnopqrstuvwxyz123456"
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "live.py"), "w").write(f'TOKEN = "{tok}"\n')
+        open(os.path.join(d, "clean.py"), "w").write("x = 1\n")
+        open(os.path.join(d, "run.bat"), "w").write(f"set T={tok}\n")
+        open(os.path.join(d, "test_thing.py"), "w").write(f'TOK = "{tok}"\n')
+        hits = _chk.scan_for_token(tok, d)
+        yes("a token pasted into live.py is caught", "live.py" in hits)
+        yes("and into a .bat too", "run.bat" in hits)
+        no("a file without it is not flagged", "clean.py" in hits)
+        # Test fixtures carry made-up tokens; flagging those trains the reader to
+        # ignore the warning, which is worse than not having one.
+        no("a test file's fixture token is not flagged", "test_thing.py" in hits)
+        eq("an empty token scans nothing", _chk.scan_for_token("", d), [])
+        eq("a missing directory is not an error",
+           _chk.scan_for_token(tok, os.path.join(d, "nope")), [])
+
+    print("\n--- the verdict ---")
+    code, out = run(["--symbol", "XAUUSD+", "--lot", "0.01", "--stop", "5"])
+    yes("the token check passes against a good token", "التوكن شغّال" in out)
+    yes("naming the bot", "my_test_bot" in out)
+    yes("when all is well it prints the command to run", "python live.py --live" in out)
+    yes("carrying the symbol it actually verified", "--symbol XAUUSD+" in out)
+    yes("and says it will wait for /on", "/on" in out)
+    code, out = run(["--symbol", "XAUUSD"], symbol_ok=False)
+    yes("when not, it lists the problems numbered", "مشكلة لازم تنحل" in out)
+    no("and does NOT print a run command", "python live.py --live" in out)
+except Exception:
+    import traceback; traceback.print_exc()
+    print(); print("CRASHED - the run aborted, remaining checks never ran")
+    sys.exit(1)
+
+print()
+print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")
+sys.exit(1 if FAIL else 0)

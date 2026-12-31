@@ -1,0 +1,290 @@
+"""Check everything the bot needs, before the bot needs it. Places nothing.
+
+    python check.py
+    python check.py --symbol XAUUSD+
+
+Goes through it in order - Python, the MetaTrader5 package, the terminal, the
+account, the instrument, the arithmetic that comes out of it, and Telegram - and
+says plainly what is ready and what is missing, with the fix for each. It only
+ever reads: there is no code path in this file that opens, closes, or modifies
+anything.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.request
+
+OK, BAD, WARN = "✅", "❌", "⚠️ "
+problems = []
+notes = []
+
+
+def head(t):
+    print(f"\n{'─' * 58}\n{t}\n{'─' * 58}")
+
+
+def ok(t):
+    print(f"  {OK} {t}")
+
+
+def bad(t, fix):
+    print(f"  {BAD} {t}")
+    print(f"      → {fix}")
+    problems.append((t, fix))
+
+
+def warn(t, fix=""):
+    print(f"  {WARN}{t}")
+    if fix:
+        print(f"      → {fix}")
+    notes.append(t)
+
+
+def check_python():
+    head("١ · بايثون")
+    v = sys.version_info
+    if v < (3, 9):
+        bad(f"نسختك {v.major}.{v.minor} — قديمة",
+            "نزّل بايثون 3.11 من python.org وعلّم Add to PATH")
+        return False
+    ok(f"بايثون {v.major}.{v.minor}.{v.micro}")
+    if os.name != "nt":
+        warn(f"هذا مو ويندوز ({os.name}) — حزمة MetaTrader5 تشتغل على ويندوز بس",
+             "شغّل الفحص على حاسوب الويندوز اللي عليه المنصة")
+    return True
+
+
+def check_package():
+    head("٢ · حزمة MetaTrader5")
+    try:
+        import MetaTrader5 as mt5
+    except ImportError:
+        bad("الحزمة مو منصّبة", "شغّل:  pip install MetaTrader5")
+        return None
+    ok(f"منصّبة · نسخة {getattr(mt5, '__version__', '?')}")
+    return mt5
+
+
+def check_terminal(mt5):
+    head("٣ · منصة MT5")
+    if not mt5.initialize():
+        code, msg = mt5.last_error()
+        bad(f"ما كدرت أتصل بالمنصة ({code}: {msg})",
+            "افتح منصة MT5، سجّل دخول، وخلّيها مفتوحة · "
+            "وتأكد Tools → Options → Expert Advisors → Allow algorithmic trading")
+        return False
+    t = mt5.terminal_info()
+    if t:
+        ok(f"متصل · {t.name} build {t.build}")
+        if not t.trade_allowed:
+            bad("التداول الآلي مقفل بالمنصة",
+                "Tools → Options → Expert Advisors → علّم Allow algorithmic trading")
+        else:
+            ok("التداول الآلي مسموح")
+        if not t.connected:
+            bad("المنصة مو متصلة بالخادم", "تأكد من الإنترنت وتسجيل الدخول")
+        else:
+            ok("متصلة بخادم الوسيط")
+    return True
+
+
+def check_account(mt5):
+    head("٤ · الحساب")
+    a = mt5.account_info()
+    if a is None:
+        bad("ما كدرت أقرا الحساب", "سجّل دخول بالمنصة")
+        return None
+    kinds = {0: "تجريبي (DEMO)", 1: "مسابقة (CONTEST)", 2: "🔴 حقيقي (REAL)"}
+    kind = kinds.get(int(a.trade_mode), f"غير معروف ({a.trade_mode})")
+    ok(f"رقم {a.login} · {a.server}")
+    ok(f"الوسيط: {a.company}")
+    print(f"  {'🔴' if int(a.trade_mode) == 2 else OK} النوع: {kind}")
+    ok(f"الرصيد {a.balance:,.2f} {a.currency} · رأس المال {a.equity:,.2f}")
+    if a.margin_free is not None:
+        ok(f"الهامش المتاح {a.margin_free:,.2f}")
+    if not a.trade_allowed:
+        bad("الحساب ما يسمح بالتداول", "كلّم وسيطك — الحساب قد يكون للقراءة فقط")
+    if a.balance < 50:
+        warn(f"الرصيد {a.balance:,.2f} صغير — خلي اللوت 0.01 والوقف 5$")
+    return a
+
+
+def check_symbol(mt5, wanted):
+    head(f"٥ · الأداة ({wanted})")
+    i = mt5.symbol_info(wanted)
+    if i is None:
+        rows = mt5.symbols_get() or []
+        stem = "".join(c for c in wanted.upper() if c.isalnum())[:3]
+        near = sorted({s.name for s in rows
+                       if stem in s.name.upper() or "GOLD" in s.name.upper()
+                       or "XAU" in s.name.upper()})[:12]
+        bad(f"ماكو أداة بهذا الاسم (الوسيط عنده {len(rows)} أداة)",
+            ("جرّب واحدة من: " + " · ".join(near)) if near
+            else "افتح Market Watch وشوف الاسم")
+        return None
+    if not mt5.symbol_select(wanted, True):
+        bad("ما كدرت أضيفها لـMarket Watch", "افتحها يدوي بالمنصة")
+        return None
+    ok(f"موجودة: {i.name}")
+    ok(f"حجم العقد {i.trade_contract_size:g} · خانات {i.digits}")
+    ok(f"اللوت: أقل {i.volume_min:g} · خطوة {i.volume_step:g} · أكثر {i.volume_max:g}")
+    tick = 10 ** -i.digits
+    ok(f"أقل مسافة وقف يقبلها الوسيط: {i.trade_stops_level} نقطة = "
+       f"{i.trade_stops_level * tick:.{i.digits}f}")
+    t = mt5.symbol_info_tick(wanted)
+    if t is None or t.bid <= 0:
+        warn("ماكو سعر الحين — السوق مغلق على الأغلب",
+             "الذهب يفتح الاثنين ويسكّر الجمعة")
+    else:
+        ok(f"السعر {t.bid} / {t.ask} · الفرق {(t.ask - t.bid):.{i.digits}f} "
+           f"({i.spread} نقطة)")
+    return i
+
+
+def check_maths(info, mt5, lot, stop_dollars):
+    """What the owner's chosen settings actually come to, in his currency."""
+    head("٦ · الحساب بالأرقام")
+    if info is None:
+        warn("ما أكدر أحسب بدون الأداة")
+        return
+    contract = float(info.trade_contract_size)
+    if lot < info.volume_min:
+        bad(f"لوت {lot} أقل من حد الوسيط {info.volume_min:g}",
+            f"استعمل --lot {info.volume_min:g}")
+        lot = info.volume_min
+    dist = stop_dollars / (lot * contract)
+    tick = 10 ** -int(info.digits)
+    min_dist = float(info.trade_stops_level) * tick
+    ok(f"لوت {lot:g} · وقف {stop_dollars:g}$ → مسافة "
+       f"{dist:.{info.digits}f} من السعر")
+    # When the ask is tighter than the broker will take, the bot widens the stop
+    # to the broker's floor rather than refusing. So the loss that actually
+    # applies is the floor's, and reporting the figure he typed would be a lie in
+    # the one case where he most needs the truth.
+    effective = dist
+    if dist < min_dist:
+        effective = min_dist
+        real = min_dist * lot * contract
+        bad(f"هذي المسافة أقرب من حد الوسيط ({min_dist:.{info.digits}f})",
+            f"الوقف راح ينوضع على حد الوسيط، يعني خسارتك الحقيقية "
+            f"{real:.2f}$ مو {stop_dollars:.2f}$ — استعمل --stop {real:.2f} أو أكبر")
+    else:
+        ok(f"أوسع من حد الوسيط ({min_dist:.{info.digits}f}) — مقبول")
+    t = mt5.symbol_info_tick(info.name)
+    if t and t.ask > 0:
+        spread_cost = (t.ask - t.bid) * lot * contract
+        ok(f"كلفة الفرق لكل صفقة: {spread_cost:.2f}$")
+        if spread_cost > stop_dollars * 0.25:
+            warn(f"الفرق ياكل {spread_cost / stop_dollars * 100:.0f}% من الوقف",
+                 "كبّر الوقف أو انتظر وقت فرق أقل")
+    a = mt5.account_info()
+    if a and a.balance:
+        need = effective * lot * contract
+        line = (f"أقصى خسارة للصفقة الوحدة ≈ {need:.2f}$ "
+                f"({need / a.balance * 100:.1f}% من الرصيد)")
+        (warn if effective > dist else ok)(line)
+
+
+def scan_for_token(token, directory):
+    """Files in `directory` that contain the token verbatim.
+
+    This is for catching a token pasted into bot.py, live.py or a README - the
+    way it really gets committed by accident. Test files are skipped: they carry
+    made-up tokens as fixtures, and flagging those trains the reader to ignore
+    the warning, which is worse than not having it.
+    """
+    if not token:
+        return []
+    hits = []
+    try:
+        names = sorted(os.listdir(directory))
+    except OSError:
+        return []
+    for fn in names:
+        if fn.startswith("test_") or not fn.endswith((".py", ".md", ".txt", ".json",
+                                                      ".bat", ".sh", ".cfg", ".ini")):
+            continue
+        try:
+            with open(os.path.join(directory, fn), encoding="utf-8",
+                      errors="ignore") as f:
+                if token in f.read():
+                    hits.append(fn)
+        except OSError:
+            pass
+    return hits
+
+
+def check_telegram():
+    head("٧ · تليجرام")
+    tok = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
+    chat = os.environ.get("SIMPLE_TG_CHAT", "").strip()
+    if not tok:
+        bad("ماكو SIMPLE_TG_TOKEN",
+            "سوّ بوت جديد بـ@BotFather وحط التوكن:  set SIMPLE_TG_TOKEN=<التوكن>")
+        return
+    if ":" not in tok or len(tok) < 20:
+        bad("شكل التوكن غلط", "لازم يكون مثل 1234567890:AAE...")
+        return
+    try:
+        with urllib.request.urlopen(
+                f"https://api.telegram.org/bot{tok}/getMe", timeout=12) as r:
+            data = json.load(r)
+        if data.get("ok"):
+            ok(f"التوكن شغّال · البوت @{data['result'].get('username')}")
+        else:
+            bad(f"تليجرام رفض التوكن: {data.get('description')}",
+                "تأكد من التوكن عند @BotFather")
+            return
+    except Exception as e:
+        warn(f"ما كدرت أوصل تليجرام: {e}",
+             "تأكد من الإنترنت · البوت ما راح يرسل بدونها")
+    if not chat:
+        warn("ماكو SIMPLE_TG_CHAT",
+             "شغّل live.py بدونه، ابعث للبوت رسالة، يرد بالمعرّف")
+    elif not chat.lstrip("-").isdigit():
+        bad(f"SIMPLE_TG_CHAT = '{chat}' مو رقم", "لازم رقم مثل 123456789")
+    else:
+        ok(f"محادثتك {chat} — ما يرد على غيرها")
+    for fn in scan_for_token(tok, os.path.dirname(os.path.abspath(__file__))):
+        bad(f"🔴 التوكن مكتوب داخل {fn}",
+            "امسحه منه فوراً وسوّ توكن جديد بـ@BotFather — "
+            "القديم انكشف · التوكن بالبيئة بس")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--symbol", default="XAUUSD")
+    p.add_argument("--lot", type=float, default=0.01)
+    p.add_argument("--stop", type=float, default=5.0)
+    a = p.parse_args()
+
+    print("فحص الجاهزية — ما يفتح ولا صفقة، قراءة بس")
+    mt5 = info = None
+    if check_python():
+        mt5 = check_package()
+    if mt5 and check_terminal(mt5):
+        check_account(mt5)
+        info = check_symbol(mt5, a.symbol)
+        check_maths(info, mt5, a.lot, a.stop)
+    check_telegram()
+
+    head("الخلاصة")
+    if not problems:
+        print(f"  {OK} كل شي جاهز."
+              + (f"\n  {WARN}في {len(notes)} ملاحظة فوق." if notes else ""))
+        print(f"\n  شغّله:\n    python live.py --live --symbol "
+              f"{info.name if info else a.symbol} --lot {a.lot:g} "
+              f"--levels 1 --max-positions 2 --stop {a.stop:g}")
+        print("\n  يتصل ويستنى. ما يفتح ولا صفقة حتى تبعثله /on")
+    else:
+        print(f"  {BAD} {len(problems)} مشكلة لازم تنحل:\n")
+        for i, (what, fix) in enumerate(problems, 1):
+            print(f"   {i}. {what}\n      → {fix}")
+    if mt5:
+        mt5.shutdown()
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
