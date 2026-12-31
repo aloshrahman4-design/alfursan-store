@@ -57,13 +57,27 @@ def ask(prompt, default=""):
 
 
 # --- 1 ------------------------------------------------------------------------------
+# MetaTrader5 ships binary wheels, and only for these. A newer Python is not a
+# newer-and-better situation: pip simply cannot build it and fails with a wall of
+# text about missing build tools, which tells the reader nothing.
+MT5_MAX = (3, 14)
+MT5_MIN = (3, 9)
+
+
 def check_python():
     step(1, "بايثون")
     v = sys.version_info
-    if v < (3, 9):
-        die(f"نسختك {v.major}.{v.minor} قديمة",
-            "نزّل بايثون 3.11 من python.org وعلّم Add python.exe to PATH")
-    say(f"  ✅ بايثون {v.major}.{v.minor}.{v.micro}")
+    say(f"  بايثون {v.major}.{v.minor}.{v.micro}")
+    if v[:2] < MT5_MIN:
+        die(f"نسختك {v.major}.{v.minor} قديمة على حزمة MT5",
+            "نصّب 3.14:  py install 3.14   أو نزّلها من python.org")
+    if v[:2] > MT5_MAX:
+        die(f"نسختك {v.major}.{v.minor} جديدة زيادة على حزمة MT5",
+            f"الحزمة عندها نسخ لـ {MT5_MIN[0]}.{MT5_MIN[1]} حتى "
+            f"{MT5_MAX[0]}.{MT5_MAX[1]} بس · "
+            f"نصّب 3.14 بالأمر:  py install 3.14  "
+            f"وبعدها افتح START.bat من جديد")
+    say(f"  ✅ مدعومة من حزمة MT5 ({MT5_MIN[0]}.{MT5_MIN[1]}–{MT5_MAX[0]}.{MT5_MAX[1]})")
     if os.name != "nt":
         say(f"  ⚠️  هذا مو ويندوز ({os.name}) — حزمة MT5 تشتغل على ويندوز بس")
 

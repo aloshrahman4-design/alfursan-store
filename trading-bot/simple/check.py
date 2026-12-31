@@ -41,14 +41,25 @@ def warn(t, fix=""):
     notes.append(t)
 
 
+# The versions MetaTrader5 publishes wheels for. Outside this range pip cannot
+# install it at all, and the failure it prints is about missing C build tools,
+# which tells the reader nothing about the actual cause.
+MT5_MIN, MT5_MAX = (3, 9), (3, 14)
+
+
 def check_python():
     head("١ · بايثون")
     v = sys.version_info
-    if v < (3, 9):
-        bad(f"نسختك {v.major}.{v.minor} — قديمة",
-            "نزّل بايثون 3.11 من python.org وعلّم Add to PATH")
+    if v[:2] < MT5_MIN:
+        bad(f"نسختك {v.major}.{v.minor} — قديمة على حزمة MT5",
+            "نصّب 3.14 بالأمر:  py install 3.14")
         return False
-    ok(f"بايثون {v.major}.{v.minor}.{v.micro}")
+    if v[:2] > MT5_MAX:
+        bad(f"نسختك {v.major}.{v.minor} — جديدة زيادة على حزمة MT5",
+            f"الحزمة عندها نسخ لـ {MT5_MIN[0]}.{MT5_MIN[1]}–{MT5_MAX[0]}.{MT5_MAX[1]} بس · "
+            f"نصّب 3.14 بالأمر:  py install 3.14  وشغّل START.bat من جديد")
+        return False
+    ok(f"بايثون {v.major}.{v.minor}.{v.micro} — مدعومة من حزمة MT5")
     if os.name != "nt":
         warn(f"هذا مو ويندوز ({os.name}) — حزمة MetaTrader5 تشتغل على ويندوز بس",
              "شغّل الفحص على حاسوب الويندوز اللي عليه المنصة")

@@ -120,6 +120,42 @@ try:
     yes("and the worst case in money AND percent", "من الرصيد" in out)
 
 
+    print("\n--- the Python version must be one MetaTrader5 ships wheels for ---")
+    # Outside 3.9-3.14 pip cannot install the package at all, and the error it
+    # prints is about missing C build tools - nothing the reader can act on.
+    import check as _cv
+
+    class _V(tuple):
+        major = property(lambda s: s[0])
+        minor = property(lambda s: s[1])
+        micro = property(lambda s: s[2])
+
+    def ver_check(t3):
+        real = sys.version_info
+        sys.version_info = _V(t3)
+        _cv.problems.clear(); _cv.notes.clear()
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                res = _cv.check_python()
+        finally:
+            sys.version_info = real
+        return res, buf.getvalue(), list(_cv.problems)
+
+    r, out, probs = ver_check((3, 15, 3))
+    no("3.15 is refused", r)
+    yes("as a real problem", probs)
+    yes("naming the supported range", "3.9" in out and "3.14" in out)
+    yes("and the exact command that fixes it", "py install 3.14" in out)
+    r, out, _ = ver_check((3, 14, 0))
+    yes("3.14 passes", r)
+    r, out, _ = ver_check((3, 9, 0))
+    yes("3.9 passes, the bottom of the range", r)
+    r, out, probs = ver_check((3, 8, 10))
+    no("3.8 is refused", r)
+    yes("also with the fix", "py install 3.14" in out)
+    _cv.problems.clear(); _cv.notes.clear()
+
     print("\n--- a demo account reads as a demo account ---")
     code, out = run(["--symbol", "XAUUSD+"], trade_mode=0)
     yes("named as demo", "تجريبي" in out)
