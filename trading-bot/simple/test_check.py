@@ -187,8 +187,11 @@ try:
     yes("and warning that nothing will error", "ما تطلع رسالة خطأ" in out)
     # Naming the fault is half of it. A refusal that does not say what to do
     # about it just stops him with no way forward.
-    yes("and saying what to actually do about it",
-        "حساب Hedge" in out and "Vantage" in out)
+    # "Vantage" alone is no evidence: check_account prints the broker's name on
+    # its own line, so an assertion on that word passed even with the remedy
+    # stripped out. Match what only the remedy says.
+    yes("and pointing at where to open a Hedge account", "بوابة" in out)
+    yes("and giving the other way out", "لا تشغّل هذا البوت" in out)
     out, probs, _ = acct(1)
     yes("an exchange account is refused too", probs)
     out, probs, notes = acct(None)
