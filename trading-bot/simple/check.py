@@ -186,13 +186,34 @@ def check_maths(info, mt5, lot, stop_dollars):
         (warn if effective > dist else ok)(line)
 
 
+# The one file that is MEANT to hold the token: setup.py writes it there so a
+# desktop user does not have to set an environment variable on every run. It is
+# not a leak - but it is only safe while git is told to ignore it, so that is
+# what gets checked instead of the file's mere existence.
+LOCAL_STORE = "settings.txt"
+
+
+def gitignored(name, directory):
+    """Whether .gitignore in this directory really covers `name`."""
+    path = os.path.join(directory, ".gitignore")
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            lines = [ln.strip() for ln in f]
+    except OSError:
+        return False
+    return name in lines
+
+
 def scan_for_token(token, directory):
     """Files in `directory` that contain the token verbatim.
 
     This is for catching a token pasted into bot.py, live.py or a README - the
-    way it really gets committed by accident. Test files are skipped: they carry
-    made-up tokens as fixtures, and flagging those trains the reader to ignore
-    the warning, which is worse than not having it.
+    way it really gets committed by accident. Two things are skipped. Test files
+    carry made-up tokens as fixtures, and flagging those trains the reader to
+    ignore the warning, which is worse than not having it. And settings.txt is
+    where the token is supposed to live; that one is checked differently, by
+    `gitignored`, because what matters there is not that it holds the token but
+    whether git would carry it away.
     """
     if not token:
         return []
@@ -202,8 +223,10 @@ def scan_for_token(token, directory):
     except OSError:
         return []
     for fn in names:
-        if fn.startswith("test_") or not fn.endswith((".py", ".md", ".txt", ".json",
-                                                      ".bat", ".sh", ".cfg", ".ini")):
+        if fn.startswith("test_") or fn == LOCAL_STORE:
+            continue
+        if not fn.endswith((".py", ".md", ".txt", ".json", ".bat", ".sh",
+                            ".cfg", ".ini")):
             continue
         try:
             with open(os.path.join(directory, fn), encoding="utf-8",
@@ -215,7 +238,7 @@ def scan_for_token(token, directory):
     return hits
 
 
-def check_telegram():
+def check_telegram(directory=None):
     head("٧ · تليجرام")
     tok = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
     chat = os.environ.get("SIMPLE_TG_CHAT", "").strip()
@@ -246,10 +269,18 @@ def check_telegram():
         bad(f"SIMPLE_TG_CHAT = '{chat}' مو رقم", "لازم رقم مثل 123456789")
     else:
         ok(f"محادثتك {chat} — ما يرد على غيرها")
-    for fn in scan_for_token(tok, os.path.dirname(os.path.abspath(__file__))):
+    here = directory or os.path.dirname(os.path.abspath(__file__))
+    for fn in scan_for_token(tok, here):
         bad(f"🔴 التوكن مكتوب داخل {fn}",
             "امسحه منه فوراً وسوّ توكن جديد بـ@BotFather — "
-            "القديم انكشف · التوكن بالبيئة بس")
+            "القديم انكشف · التوكن بالبيئة أو بـsettings.txt بس")
+    store = os.path.join(here, LOCAL_STORE)
+    if os.path.exists(store):
+        if gitignored(LOCAL_STORE, here):
+            ok(f"{LOCAL_STORE} محفوظ محلياً وgit يتجاهله")
+        else:
+            bad(f"🔴 {LOCAL_STORE} فيه التوكن وgit ما يتجاهله",
+                f"ضيف سطر  {LOCAL_STORE}  لملف .gitignore قبل أي رفع")
 
 
 def main():

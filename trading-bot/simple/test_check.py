@@ -226,8 +226,52 @@ try:
         # ignore the warning, which is worse than not having one.
         no("a test file's fixture token is not flagged", "test_thing.py" in hits)
         eq("an empty token scans nothing", _chk.scan_for_token("", d), [])
+
+        # settings.txt is where the token is SUPPOSED to live, so holding it is
+        # not the failure. Git carrying it away is.
+        open(os.path.join(d, "settings.txt"), "w").write(f"TOKEN={tok}\n")
+        no("the intended local store is not flagged as a leak",
+           "settings.txt" in _chk.scan_for_token(tok, d))
+        no("and with no .gitignore at all it is not covered",
+           _chk.gitignored("settings.txt", d))
+        open(os.path.join(d, ".gitignore"), "w").write("*.pyc\n__pycache__/\n")
+        no("a .gitignore that does not list it does not count",
+           _chk.gitignored("settings.txt", d))
+        open(os.path.join(d, ".gitignore"), "w").write("settings.txt\n*.pyc\n")
+        yes("one that lists it does", _chk.gitignored("settings.txt", d))
+        with open(os.path.join(d, ".gitignore"), "w") as g:
+            g.write("  settings.txt  \n")
+        yes("whitespace around the entry is tolerated",
+            _chk.gitignored("settings.txt", d))
+        yes("a missing .gitignore is not an error, just uncovered",
+            _chk.gitignored("x", os.path.join(d, "nope")) is False)
         eq("a missing directory is not an error",
            _chk.scan_for_token(tok, os.path.join(d, "nope")), [])
+
+    # ...and the two together: holding the token is fine, git carrying it is not.
+    with tempfile.TemporaryDirectory() as d:
+        os.environ.update(GOOD_TG)
+        with open(os.path.join(d, "settings.txt"), "w") as f:
+            f.write(f"TOKEN={tok}\n")
+        sys.modules.pop("check", None)
+        import check as _c2
+        buf = io.StringIO()
+        _c2.problems.clear(); _c2.notes.clear()
+        with contextlib.redirect_stdout(buf):
+            _c2.check_telegram(directory=d)
+        out2 = buf.getvalue()
+        yes("an unignored settings.txt holding the token is a PROBLEM",
+            any("ما يتجاهله" in p[0] for p in _c2.problems))
+        yes("and names the fix", any(".gitignore" in p[1] for p in _c2.problems))
+        with open(os.path.join(d, ".gitignore"), "w") as f:
+            f.write("settings.txt\n")
+        _c2.problems.clear(); _c2.notes.clear()
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            _c2.check_telegram(directory=d)
+        no("once git ignores it, it is not a problem",
+           any("ما يتجاهله" in p[0] for p in _c2.problems))
+        yes("it is confirmed as safe instead", "git يتجاهله" in buf.getvalue())
 
     print("\n--- the verdict ---")
     code, out = run(["--symbol", "XAUUSD+", "--lot", "0.01", "--stop", "5"])

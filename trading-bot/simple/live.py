@@ -76,6 +76,15 @@ async def run(args):
     if args.dry:
         broker = runner.DryBroker(cfg, start=args.dry_start, drift=args.drift, seed=args.seed)
         where = "🧪 وسيط وهمي — ماكو فلوس"
+    elif args.cloud:
+        import broker_meta
+        broker = broker_meta.MetaBroker(cfg)      # reads the real contract/digits
+        acct = broker.account()
+        if acct is None:
+            raise SystemExit("ما كدرت أقرا الحساب من MetaApi.")
+        where = ("تجريبي" if acct["demo"] else "🔴 *حساب حقيقي*") + " · عبر MetaApi"
+        log.info(f"MetaApi: {acct.get('broker')} · {acct.get('server')} · "
+                 f"رصيد {acct['balance']}")
     else:
         broker = runner.MT5Broker(cfg)          # reads the real contract size/digits
         acct = broker.account()
@@ -200,8 +209,12 @@ async def run(args):
 def main():
     p = argparse.ArgumentParser()
     g = p.add_mutually_exclusive_group(required=True)
-    g.add_argument("--dry", action="store_true")
-    g.add_argument("--live", action="store_true")
+    g.add_argument("--dry", action="store_true",
+                   help="وسيط وهمي — ماكو فلوس ولا اتصال")
+    g.add_argument("--live", action="store_true",
+                   help="منصة MT5 على هذا الجهاز (ويندوز)")
+    g.add_argument("--cloud", action="store_true",
+                   help="MetaApi — بدون أي منصة، يشتغل من أي سيرفر")
     p.add_argument("--symbol", default="XAUUSD")
     p.add_argument("--lot", type=float, default=0.01)
     p.add_argument("--levels", type=int, default=3)

@@ -1,0 +1,217 @@
+"""One file that gets the bot from nothing to running, on Windows.
+
+    START.bat          (or: python setup.py)
+
+The owner has a Windows machine but finds the setup forbidding, which is a fair
+reaction to "install Python, pip these, set two environment variables, find your
+broker's name for gold, then run this". So this does all of it, in order, in
+Arabic, and stops at the first thing that is actually wrong with a fix rather
+than a traceback.
+
+The batch file that calls this stays ASCII, because cmd.exe reads .bat in the
+OEM codepage and Arabic in one comes out as mojibake. Python prints UTF-8
+properly, so all the reading happens here.
+
+Nothing here opens a trade. It ends by starting the bot, and the bot itself
+starts switched off and waits for /on.
+"""
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CONF = os.path.join(HERE, "settings.txt")     # never committed; see .gitignore
+NEEDED = [("MetaTrader5", "MetaTrader5"), ("telegram", "python-telegram-bot")]
+
+
+def say(t=""):
+    print(t, flush=True)
+
+
+def rule():
+    say("─" * 58)
+
+
+def step(n, t):
+    say()
+    rule()
+    say(f"  {n}/5 · {t}")
+    rule()
+
+
+def die(what, fix):
+    say()
+    say(f"  ❌ {what}")
+    say(f"     → {fix}")
+    say()
+    sys.exit(1)
+
+
+def ask(prompt, default=""):
+    try:
+        got = input(f"  {prompt}").strip()
+    except (EOFError, KeyboardInterrupt):
+        say()
+        sys.exit(1)
+    return got or default
+
+
+# --- 1 ------------------------------------------------------------------------------
+def check_python():
+    step(1, "بايثون")
+    v = sys.version_info
+    if v < (3, 9):
+        die(f"نسختك {v.major}.{v.minor} قديمة",
+            "نزّل بايثون 3.11 من python.org وعلّم Add python.exe to PATH")
+    say(f"  ✅ بايثون {v.major}.{v.minor}.{v.micro}")
+    if os.name != "nt":
+        say(f"  ⚠️  هذا مو ويندوز ({os.name}) — حزمة MT5 تشتغل على ويندوز بس")
+
+
+# --- 2 ------------------------------------------------------------------------------
+def check_packages():
+    step(2, "الحزم")
+    missing = []
+    for mod, pkg in NEEDED:
+        try:
+            __import__(mod)
+            say(f"  ✅ {pkg}")
+        except ImportError:
+            missing.append(pkg)
+    if not missing:
+        return
+    say(f"  ناقص: {', '.join(missing)} — أنصّبهن الحين (دقيقة تقريباً)")
+    cmd = [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check"]
+    r = subprocess.run(cmd + missing)
+    if r.returncode != 0:
+        die("فشل التنصيب",
+            f"جرّب يدوي:  {sys.executable} -m pip install " + " ".join(missing))
+    for mod, pkg in NEEDED:
+        try:
+            __import__(mod)
+        except ImportError:
+            die(f"{pkg} ما انصّبت",
+                "سكّر النافذة وافتح START.bat من جديد — أحياناً تحتاج إعادة تشغيل")
+    say("  ✅ كل الحزم جاهزة")
+
+
+# --- 3 ------------------------------------------------------------------------------
+def load_settings():
+    out = {}
+    if os.path.exists(CONF):
+        with open(CONF, encoding="utf-8") as f:
+            for line in f:
+                if "=" in line and not line.startswith("#"):
+                    k, _, v = line.partition("=")
+                    out[k.strip()] = v.strip()
+    return out
+
+
+def save_settings(d):
+    with open(CONF, "w", encoding="utf-8") as f:
+        f.write("# إعداداتك. هذا الملف ما ينرفع لأي مكان — خلّيه على جهازك بس.\n")
+        for k, v in d.items():
+            f.write(f"{k}={v}\n")
+    say("  💾 حفظت الإعدادات بـ settings.txt")
+
+
+def get_settings():
+    step(3, "الإعدادات")
+    s = load_settings()
+    if s.get("TOKEN"):
+        say(f"  ✅ التوكن محفوظ (…{s['TOKEN'][-6:]})")
+        say(f"  ✅ الأداة: {s.get('SYMBOL', 'XAUUSD')}")
+        if ask("تريد تغيّرهن؟ (اكتب y للتغيير، أو Enter للمتابعة): ").lower() != "y":
+            return s
+    say()
+    say("  محتاج توكن بوت تليجرام:")
+    say("    • افتح تليجرام · دوّر @BotFather · أرسل /newbot")
+    say("    • ⚠️  سوّ بوت جديد — لا تستعمل توكن «تداول الي» القديم،")
+    say("       لأن الاثنين راح يتخانگون على نفس الرسائل")
+    say()
+    tok = ask("الصق التوكن هنا: ", s.get("TOKEN", ""))
+    if not tok:
+        die("ما دخلت توكن", "شغّل START.bat من جديد ولصق التوكن")
+    if ":" not in tok or len(tok) < 20:
+        die("شكل التوكن غلط", "لازم يكون مثل 1234567890:AAE... — انسخه كامل")
+    sym = ask("اسم أداة الذهب [XAUUSD]: ", s.get("SYMBOL", "XAUUSD"))
+    s.update({"TOKEN": tok, "SYMBOL": sym})
+    if s.get("CHAT"):
+        s.pop("CHAT")                 # a new bot means a new chat to confirm
+    save_settings(s)
+    return s
+
+
+# --- 4 ------------------------------------------------------------------------------
+def preflight(s):
+    step(4, "فحص الجاهزية — ما يفتح ولا صفقة")
+    env = dict(os.environ, SIMPLE_TG_TOKEN=s["TOKEN"], PYTHONIOENCODING="utf-8")
+    if s.get("CHAT"):
+        env["SIMPLE_TG_CHAT"] = s["CHAT"]
+    r = subprocess.run([sys.executable, os.path.join(HERE, "check.py"),
+                        "--symbol", s.get("SYMBOL", "XAUUSD"),
+                        "--lot", "0.01", "--stop", "5"], env=env)
+    if r.returncode == 0:
+        return True
+    say()
+    say("  في مشاكل فوق لازم تنحل.")
+    say("  صوّر الشاشة وابعثها لكلود — كل مشكلة مكتوب جنبها حلها.")
+    say()
+    # The commonest one by far, and the one with an easy answer.
+    if ask("تريد أعرضلك أسماء الأدوات عند وسيطك؟ (y/Enter): ").lower() == "y":
+        subprocess.run([sys.executable, os.path.join(HERE, "bot.py"), "--live",
+                        "--list-symbols", "--symbol", s.get("SYMBOL", "XAUUSD")],
+                       env=env)
+        say()
+        say("  شغّل START.bat من جديد وحط الاسم الصحيح.")
+    return False
+
+
+# --- 5 ------------------------------------------------------------------------------
+def launch(s):
+    step(5, "التشغيل")
+    say("  🔴 البوت يبدأ *موقوف*. ما يفتح ولا صفقة.")
+    say()
+    say("     افتح تليجرام وأرسل لبوتك:")
+    say("       /on      يشغّله")
+    say("       /status  يوريك كل شي")
+    say("       /off     يوقفه ويلغي الأوامر المعلّقة")
+    say("       /panic   يسكّر كل شي فوراً")
+    say()
+    if not s.get("CHAT"):
+        say("  ℹ️  أول مرة: أرسل للبوت أي رسالة، راح يرد بمعرّف محادثتك.")
+        say("     حطه بـ settings.txt بسطر  CHAT=<الرقم>  وشغّل من جديد،")
+        say("     حتى ما يرد على أي أحد غيرك.")
+        say()
+    say("  ⚠️  لا تسكّر هذي النافذة والبوت شغّال.")
+    rule()
+    say()
+    env = dict(os.environ, SIMPLE_TG_TOKEN=s["TOKEN"], PYTHONIOENCODING="utf-8")
+    if s.get("CHAT"):
+        env["SIMPLE_TG_CHAT"] = s["CHAT"]
+    try:
+        subprocess.run([sys.executable, os.path.join(HERE, "live.py"), "--live",
+                        "--symbol", s.get("SYMBOL", "XAUUSD"),
+                        "--lot", "0.01", "--levels", "1",
+                        "--max-positions", "2", "--stop", "5"], env=env)
+    except KeyboardInterrupt:
+        pass
+    say()
+    say("  البوت وقف. الصفقات والأوامر باقية عند وسيطك مثل ما هي.")
+
+
+def main():
+    say()
+    say("  ╔════════════════════════════════════════════════════╗")
+    say("  ║           البوت المبسّط — تشغيل كامل               ║")
+    say("  ╚════════════════════════════════════════════════════╝")
+    check_python()
+    check_packages()
+    s = get_settings()
+    if preflight(s):
+        launch(s)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
