@@ -385,11 +385,64 @@ const CATALOG_BASE = location.hostname.endsWith("github.io") ? "" : LIVE_SITE;
 /* ─────────── قراءة المنتجات من Firestore مباشرة (REST) ─────────── */
 const API = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT}/databases/(default)/documents/${COLLECTION}`;
 
+/* كود الإعلان: رابط مثل  ?ad=M1  يضيف "كود الإعلان: M1" لرسالة الواتساب،
+   حتى ينعرف كل طلب من أي إعلان جاي. يشتغل ويا ?page= أيضاً. */
+const AD_CODE = (new URLSearchParams(location.search).get("ad") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 20);
+
 let PRODUCTS = [];
 let activeCat = "الكل";
 let CART = loadCart();
 
 init();
+
+/* ─────────── تنظيف المنتجات قبل العرض ─────────── */
+/* منتجات تجريبية (__TEST__) وإشعارات تلغرام (تغيير اسم القناة) مو للبيع */
+function isJunk(p){
+  return /^__.*__$/.test(p.name) || /^__.*__$/.test(p.category) ||
+         /^Channel (name|photo) was (changed|updated)/i.test(p.name);
+}
+
+/* السعر المكتوب بنص المنتج: "سعر القطعة ب 22" أو "السعر 33 الف" ← 22000 / 33000.
+   يرجع 0 إذا ما لقى سعر منطقي. */
+function priceFromText(text, kind){
+  const t = text
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
+    .replace(/[*_💰🏷️]/gu, " ");
+  const re = kind === "dozen"
+    ? /درزن\s*(?:ب\s*)?[:：]?\s*(\d{1,3})(?![\d.,])/
+    : /سعر\s*(?:(?:ال)?قطع[ةه]\s*)?(?:(?:ال)?مفرد\s*)?(?:ب\s*)?[:：]?\s*(\d{1,3})(?![\d.,])/;
+  const m = t.match(re);
+  return m ? Number(m[1]) * 1000 : 0;
+}
+
+/* يصلّح سعر المفرد إذا ناقص، أو إذا انقرت سنة (2026) كأنها سعر */
+function fixPrices(p){
+  const text = p.name + " \n " + p.description;
+  const isYear = p.price >= 2020 && p.price <= 2035;
+  if(!p.price || isYear){
+    const found = priceFromText(text, "piece");
+    p.price = (found >= 5000 && found <= 80000) ? found : 0;
+  }
+  if(!p.wholesalePrice && p.price){
+    const dozen = priceFromText(text, "dozen");
+    if(isDozenPrice(p.price, dozen)) p.wholesalePrice = dozen;
+  }
+  return p;
+}
+
+/* سعر الدرزن منطقي إذا كان بين 5 و12 ضعف سعر القطعة */
+function isDozenPrice(piece, wholesale){
+  return piece > 0 && wholesale >= piece * 5 && wholesale <= piece * 12;
+}
+
+/* سطر الجملة: يوضح أنه سعر الدرزن وشكد تطلع القطعة */
+function wholesaleLine(p){
+  if(!(p.wholesalePrice > 0)) return "";
+  if(!isDozenPrice(p.price, p.wholesalePrice))
+    return `<span class="wholesale">جملة: ${fmt(p.wholesalePrice)}</span>`;
+  const each = Math.round(p.wholesalePrice / 12 / 50) * 50;
+  return `<span class="wholesale">الدرزن: ${fmt(p.wholesalePrice)}<br>يعني القطعة ${each.toLocaleString("en-US")}</span>`;
+}
 
 async function init(){
   updateCartUI();
@@ -414,7 +467,7 @@ async function init(){
 async function fetchAllProducts(){
   const [fs, ch] = await Promise.allSettled([fetchFirestoreProducts(), fetchChannelProducts()]);
   if(fs.status === "rejected" && ch.status === "rejected") throw fs.reason;
-  const all = [...(ch.value || []), ...(fs.value || [])];
+  const all = [...(ch.value || []), ...(fs.value || [])].filter(p => !isJunk(p)).map(fixPrices);
   return all.sort((a,b)=> (b.createdAt||0) - (a.createdAt||0));
 }
 
@@ -571,7 +624,7 @@ function render(){
         </div>`:""}
         <div class="prices">
           <span class="price">${p.price>0 ? fmt(p.price) : `<small>السعر عند الطلب</small>`}</span>
-          ${p.wholesalePrice>0 ? `<span class="wholesale">جملة: ${fmt(p.wholesalePrice)}</span>` : ""}
+          ${wholesaleLine(p)}
         </div>
         <div class="actions">
           <button class="btn btn-cart" onclick="addToCart('${p.id}')">
@@ -699,6 +752,7 @@ function toggleCart(open){
 
 /* ─────────── الطلب عبر واتساب ─────────── */
 function waLink(msg){
+  if(AD_CODE) msg += `\n\nكود الإعلان: ${AD_CODE}`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
 
