@@ -81,16 +81,20 @@ def check_terminal(mt5):
     head("٣ · منصة MT5")
     if not mt5.initialize():
         code, msg = mt5.last_error()
-        # Two very different failures arrive through one code. When the terminal
-        # is installed but shut, initialize() starts it; the only way to get
-        # "not found" is that there is no 64-bit MT5 on this machine at all.
-        # Telling that reader to tick a checkbox inside a program they do not
-        # have sends them hunting for a menu that cannot exist.
+        # "not found" means the package could not reach a terminal, and that has
+        # two causes, not one: MT5 is shut, or MT5 is not installed. I first
+        # wrote this as "not installed", which was right the day the owner had
+        # none and wrong the next morning when he had simply closed it - same
+        # error, same words, a fix that sent him to download what he already
+        # had. The package connects to a RUNNING terminal; it does not reliably
+        # start a closed one. So lead with the far commoner cause and keep the
+        # other as the fallback.
         if "not found" in str(msg).lower():
-            bad(f"منصة MT5 مو منصّبة على هذا الجهاز ({code}: {msg})",
-                "نزّل MetaTrader 5 لويندوز من موقع وسيطك (Vantage) ونصّبه · "
-                "بعدها سجّل دخول بحسابك وخلّي المنصة مفتوحة · "
-                "منصة الموبايل ما تنفع — الحزمة تحتاج النسخة المنصّبة على الويندوز")
+            bad(f"ما لگيت منصة MT5 شغّالة ({code}: {msg})",
+                "١) افتح منصة MT5 على هذا الجهاز، سجّل دخول، وخلّيها مفتوحة — "
+                "الحزمة تتصل بمنصة شغّالة، ما تشغّلها هي · "
+                "٢) إذا المنصة أصلاً مو منصّبة على الويندوز، نزّلها من موقع "
+                "وسيطك (Vantage) — منصة الموبايل ما تنفع")
         else:
             bad(f"ما كدرت أتصل بالمنصة ({code}: {msg})",
                 "افتح منصة MT5، سجّل دخول، وخلّيها مفتوحة · "

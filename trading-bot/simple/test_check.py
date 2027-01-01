@@ -215,11 +215,15 @@ try:
         return res, buf.getvalue()
 
     r, out = term(-10003, "IPC initialize failed, MetaTrader 5 x64 not found")
-    no("a missing terminal fails the check", r)
-    yes("and says it is not installed", "مو منصّبة" in out)
+    no("an unreachable terminal fails the check", r)
+    # The same error covers a closed MT5 and an absent one. Naming only one
+    # sends half the readers to fix the wrong thing.
+    yes("and tells him to open MT5 first", "افتح منصة MT5" in out)
+    yes("saying why: the package does not start it", "ما تشغّلها هي" in out)
+    yes("while still covering a missing install", "مو منصّبة" in out)
     yes("pointing at the broker's download", "Vantage" in out)
     yes("and ruling out the phone app", "الموبايل" in out)
-    no("without sending him into a menu he has no program for",
+    no("without sending him into a menu he may have no program for",
        "Allow algorithmic trading" in out)
     r, out = term(-10005, "IPC timeout")
     no("any other failure still fails", r)
