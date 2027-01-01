@@ -219,6 +219,10 @@ try:
     # The same error covers a closed MT5 and an absent one. Naming only one
     # sends half the readers to fix the wrong thing.
     yes("and tells him to open MT5 first", "افتح منصة MT5" in out)
+    # Opening it is not enough on its own: a terminal sitting at the login
+    # dialog reads as connected and then has no account behind it.
+    yes("log in", "سجّل دخول" in out)
+    yes("and leave it open", "خلّيها مفتوحة" in out)
     yes("saying why: the package does not start it", "ما تشغّلها هي" in out)
     yes("while still covering a missing install", "مو منصّبة" in out)
     yes("pointing at the broker's download", "Vantage" in out)
