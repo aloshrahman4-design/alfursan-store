@@ -287,6 +287,99 @@ eq("real_ok=True skips the question", K.mode, C.ON)
 
 
 
+
+print("\n--- the brake measures the bot, not what was already open ---")
+# His live account at the first run: balance 56.55, equity 35.76, because one
+# manual trade of his was open and down 20.79. Baselining balance against
+# equity booked that as the bot's own loss before it placed anything - 4.21$ of
+# a 25$ brake left, on a bot that had done nothing. It would have halted on the
+# owner's own trade and looked broken doing it.
+class Live:
+    def __init__(self, balance=56.55, equity=35.76, mine=()):
+        self.balance, self.equity, self._mine = balance, equity, list(mine)
+
+    def account(self):
+        return {"demo": False, "login": 35989937,
+                "balance": self.balance, "equity": self.equity}
+
+    def get_price(self):
+        return {"bid": 3576.94, "ask": 3577.30}
+
+    def get_positions(self):
+        return list(self._mine)          # the broker filters by magic already
+
+    def get_orders(self):
+        return []
+
+    def min_gap(self):
+        return 0.20
+
+    def place(self, *a, **k):
+        return True
+
+    def cancel(self, *a, **k):
+        return True
+
+    def close(self, *a, **k):
+        return True
+
+
+lcfg = B.Config(symbol="XAUUSD", lot=0.01, levels=1, stop_dollars=5.0,
+                max_positions=2)
+
+br = Live()
+K = C.Control(br, lcfg, owner_chat=0, real_ok=True)
+R(K.turn_on())
+R(K._once())
+eq("a trade that was already open does not halt the bot", K.mode, C.ON)
+eq("and nothing is blamed on it", K.halt_reason, None)
+st = R(K.status())
+yes("the start line reads zero, not the owner's floating loss",
+    "+0.00$" in st)
+no("and it no longer claims to measure from the balance", "من البداية" in st)
+yes("it says what it does measure", "من وقت التشغيل" in st)
+yes("and names the bot's own trades apart", "صفقاتي أنا" in st)
+
+# The brake still has to work on the bot's own losses.
+br2 = Live()
+K2 = C.Control(br2, lcfg, owner_chat=0, real_ok=True)
+R(K2.turn_on())
+R(K2._once())
+br2.equity = 35.76 - 24.0
+R(K2._once())
+eq("24$ down is still under the 25$ brake", K2.mode, C.ON)
+br2.equity = 35.76 - 25.5
+R(K2._once())
+eq("25.5$ down trips it", K2.mode, C.OFF)
+yes("and the reason is the loss", "الخسارة" in (K2.halt_reason or ""))
+
+# And a gain before a loss must not shift the baseline.
+br3 = Live()
+K3 = C.Control(br3, lcfg, owner_chat=0, real_ok=True)
+R(K3.turn_on())
+R(K3._once())
+br3.equity = 35.76 + 30.0
+R(K3._once())
+eq("a profit does not trip anything", K3.mode, C.ON)
+br3.equity = 35.76 - 26.0
+R(K3._once())
+eq("and the brake still measures from the start", K3.mode, C.OFF)
+
+br4 = Live(mine=[{"profit": -3.25, "ticket": 1, "side": "buy",
+                  "volume": 0.01, "entry": 3570.0}])
+K4 = C.Control(br4, lcfg, owner_chat=0, real_ok=True)
+R(K4._once())
+# Asserting the number alone passed with the line deleted: the basket listing
+# prints the same figure. The label and the value have to travel together.
+st4 = R(K4.status())
+yes("the bot's own open loss is reported on its own line",
+    "منها صفقاتي أنا: `-3.25$`" in st4)
+br5 = Live()
+K5 = C.Control(br5, lcfg, owner_chat=0, real_ok=True)
+R(K5._once())
+yes("and with nothing of its own it says so",
+    "صفقاتي أنا: لا شي مفتوح" in R(K5.status()))
+
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")
 sys.exit(1 if FAIL else 0)

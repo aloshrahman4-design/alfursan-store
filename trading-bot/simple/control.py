@@ -56,7 +56,13 @@ class Control:
         self.lock = asyncio.Lock()
         self.lines = deque(maxlen=80)   # what to show when he asks what happened
         self.halt_reason = None
-        self.start_balance = None
+        # Equity, not balance. Balance ignores open positions and equity counts
+        # them, so baselining one against the other books every trade that was
+        # already open - his own manual ones included - as a loss the bot made
+        # before it placed anything. On his account that was -20.79$ against a
+        # 25$ brake at the first tick: the bot would have halted on the owner's
+        # trade and looked broken doing it.
+        self.start_equity = None
         self.started = time.time()
         self.ticks = 0
         self.errors = 0
@@ -219,13 +225,13 @@ class Control:
         async with self.lock:
             self.ticks += 1
             acct = await self._call(self.b.account)
-            if acct and self.start_balance is None:
-                self.start_balance = acct["balance"]
+            if acct and self.start_equity is None:
+                self.start_equity = acct["equity"]
 
             # The money brake, checked whether running or stopped: a basket still
             # being looked after can bleed just as well as a new one.
-            if acct and self.start_balance is not None:
-                down = self.start_balance - acct["equity"]
+            if acct and self.start_equity is not None:
+                down = self.start_equity - acct["equity"]
                 if down >= MAX_DAY_LOSS and self.mode == ON:
                     self.mode = OFF
                     self.halt_reason = f"الخسارة وصلت {_fmt(down)}$"
@@ -295,9 +301,18 @@ class Control:
             kind = "تجريبي" if acct.get("demo") else "🔴 حقيقي"
             out.append(f"• الحساب: {kind} · رصيد `{_fmt(acct['balance'])}$` · "
                        f"رأس مال `{_fmt(acct['equity'])}$`")
-            if self.start_balance is not None:
-                d = acct["equity"] - self.start_balance
-                out.append(f"• من البداية: `{d:+,.2f}$` (الحد `{_fmt(MAX_DAY_LOSS)}$`)")
+            if self.start_equity is not None:
+                d = acct["equity"] - self.start_equity
+                out.append(f"• من وقت التشغيل: `{d:+,.2f}$` "
+                           f"(الحد `{_fmt(MAX_DAY_LOSS)}$`)")
+            # get_positions already returns only this bot's own trades, so this
+            # separates what the bot is responsible for from whatever else the
+            # owner has open on the same account.
+            if positions:
+                own = sum(p["profit"] for p in positions)
+                out.append(f"• منها صفقاتي أنا: `{own:+,.2f}$`")
+            elif positions is not None:
+                out.append("• صفقاتي أنا: لا شي مفتوح")
         else:
             out.append("• ⚠️ ما كدرت أقرا الحساب")
 
