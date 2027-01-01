@@ -17,6 +17,7 @@ starts switched off and waits for /on.
 """
 import os
 import subprocess
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,6 +116,35 @@ def check_packages():
 
 
 # --- 3 ------------------------------------------------------------------------------
+TOKEN_RE = re.compile(r"^\d{6,}:[A-Za-z0-9_-]{30,}$")
+
+
+def bad_token(tok):
+    r"""Why this is not a bot token, or None when it is one.
+
+    The owner pasted a `cd` command at the token prompt and it was saved: the
+    old check asked only for a colon and some length, and `C:\bot\...` has
+    both. The preflight then failed with "URL can't contain control
+    characters", which names nothing he could act on. A wrong token is the
+    difference between watching a live account from his phone and not, so the
+    shape is checked properly and the reason is named.
+    """
+    if not tok:
+        return "ما دخلت توكن"
+    if " " in tok or "\\" in tok or "/" in tok:
+        return "هذا يشبه أمر أو مسار ملف، مو توكن"
+    if ":" not in tok:
+        return "ماكو «:» بالتوكن"
+    left, _, right = tok.partition(":")
+    if not left.isdigit():
+        return "اللي قبل «:» لازم يكون أرقام بس"
+    if len(right) < 30:
+        return "اللي بعد «:» قصير جداً"
+    if not TOKEN_RE.match(tok):
+        return "فيه حروف ما تنتمي لتوكن"
+    return None
+
+
 def load_settings():
     out = {}
     if os.path.exists(CONF):
@@ -151,9 +181,21 @@ def get_settings():
     tok = ask("الصق التوكن هنا: ", s.get("TOKEN", ""))
     if not tok:
         die("ما دخلت توكن", "شغّل START.bat من جديد ولصق التوكن")
-    if ":" not in tok or len(tok) < 20:
-        die("شكل التوكن غلط", "لازم يكون مثل 1234567890:AAE... — انسخه كامل")
+    why = bad_token(tok)
+    if why:
+        die(f"شكل التوكن غلط — {why}",
+            "لازم يكون مثل 1234567890:AAEabc... — انسخه كامل من @BotFather · "
+            "وانتبه لا تلصق أمر هنا بالغلط")
     sym = ask("اسم أداة الذهب [XAUUSD]: ", s.get("SYMBOL", "XAUUSD"))
+    # The owner once pressed `y` at a prompt and it was stored as the symbol,
+    # so every later run hunted a symbol named "y" and reported the gold symbol
+    # missing. A broker symbol is never one or two characters, and the cost of
+    # getting this wrong is a preflight that blames the broker for our own bad
+    # input - so it is refused here rather than puzzled over later.
+    if len(sym) < 3 or not sym.replace(".", "").replace("_", "").isalnum():
+        die(f"«{sym}» مو اسم أداة",
+            "اسم الأداة مثل XAUUSD أو BTCUSD · "
+            "شغّل START.bat من جديد واكتبه كامل")
     s.update({"TOKEN": tok, "SYMBOL": sym})
     if s.get("CHAT"):
         s.pop("CHAT")                 # a new bot means a new chat to confirm

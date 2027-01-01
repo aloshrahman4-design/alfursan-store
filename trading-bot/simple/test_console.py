@@ -334,6 +334,119 @@ try:
 finally:
     _setup.subprocess.run, _setup.say = _real_run, _real_say
 
+
+# --- a keystroke must not become the symbol ---------------------------------
+# The owner pressed `y` at one prompt and it was stored as the gold symbol, so
+# every later run hunted a symbol named "y" and the preflight reported the
+# broker missing XAUUSD among its 1397 instruments. The wrong input was ours;
+# blaming the broker for it cost a morning.
+print("\n--- a stray keystroke cannot be saved as the symbol ---")
+_real_load, _real_save, _real_ask2 = (_setup.load_settings, _setup.save_settings,
+                                      _setup.ask)
+_setup.load_settings = lambda: {}
+_setup.save_settings = lambda d: None
+
+
+GOOD_TOKEN = "1234567890:AAEabcdefghijklmnopqrstuvwxyz123456"
+
+
+def settings_with(symbol):
+    """Drive get_settings() to the symbol prompt and answer it."""
+    answers = iter([GOOD_TOKEN, symbol])
+    _setup.ask = lambda *a, **k: next(answers)
+    buf = _io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            return _setup.get_settings()["SYMBOL"], buf.getvalue()
+    except SystemExit:
+        return None, buf.getvalue()
+
+
+try:
+    for junk in ("y", "n", "", "x", "ab"):
+        got, out = settings_with(junk)
+        yes(f"`{junk}` is refused as a symbol", got is None)
+        if junk:
+            yes(f"and `{junk}` is named in the refusal", junk in out)
+    yes("the refusal says what a symbol looks like",
+        "XAUUSD" in settings_with("y")[1])
+    for good in ("XAUUSD", "BTCUSD", "XAU.24H", "US_500", "EURUSD.a"):
+        got, _ = settings_with(good)
+        yes(f"`{good}` is accepted unchanged", got == good)
+finally:
+    (_setup.load_settings, _setup.save_settings,
+     _setup.ask) = _real_load, _real_save, _real_ask2
+
+
+# --- a pasted command must not be saved as the token ------------------------
+# He pasted a `cd` command at the token prompt and it was stored: the old check
+# asked only for a colon and some length, and `C:\bot\...` has both. The
+# preflight then reported "URL can't contain control characters" and he had no
+# way to see that the token was the problem.
+print("\n--- only a real bot token is accepted as one ---")
+yes("a real token is accepted",
+    _setup.bad_token("1234567890:AAEabcdefghijklmnopqrstuvwxyz123456") is None)
+yes("a long one too",
+    _setup.bad_token("8012345678:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw-x7") is None)
+
+for junk, label in (
+        ("cd /d C:\\bot\\alfursan-store-range-harvester-safety-test", "a pasted command"),
+        ("C:\\bot\\some\\very\\long\\windows\\path\\here", "a windows path"),
+        ("y", "a keystroke"),
+        ("", "nothing at all"),
+        ("1234567890:short", "too short after the colon"),
+        ("abcdefghij:AAEabcdefghijklmnopqrstuvwxyz123456", "letters before the colon"),
+        ("1234567890 AAEabcdefghijklmnopqrstuvwxyz1234", "no colon at all"),
+        ("1234567890:AAE abcdefghijklmnopqrstuvwxyz12", "a space inside"),
+):
+    yes(f"{label} is refused", _setup.bad_token(junk) is not None)
+
+yes("a pasted path is called a command, not a short token",
+    "أمر أو مسار" in _setup.bad_token("cd /d C:\\bot\\x\\y\\z\\longenough\\here"))
+yes("and a genuinely short token says so",
+    "قصير" in _setup.bad_token("1234567890:short"))
+
+
+# --- and get_settings must actually use the guard ---------------------------
+# Planting the old loose check back at the call site did not turn this suite
+# red: bad_token was tested on its own, and nothing proved the prompt consults
+# it. A guard nobody calls is not a guard.
+print("\n--- the token prompt really consults the guard ---")
+_real_load3, _real_save3, _real_ask3 = (_setup.load_settings,
+                                        _setup.save_settings, _setup.ask)
+_setup.load_settings = lambda: {}
+_setup.save_settings = lambda d: None
+
+
+def settings_token(tok):
+    answers = iter([tok, "XAUUSD"])
+    _setup.ask = lambda *a, **k: next(answers)
+    buf = _io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            return _setup.get_settings()["TOKEN"], buf.getvalue()
+    except SystemExit:
+        return None, buf.getvalue()
+
+
+try:
+    # The exact shape that got saved: long enough, and it has a colon.
+    pasted = "cd /d C:\\bot\\alfursan-store-range-harvester-safety-test"
+    got, out = settings_token(pasted)
+    yes("a pasted command is refused at the prompt", got is None)
+    yes("and the refusal says why", "أمر أو مسار" in out)
+    yes("and warns against pasting a command", "لا تلصق أمر" in out)
+
+    got, out = settings_token("1234567890:tooshort")
+    yes("a short token is refused at the prompt too", got is None)
+    yes("with its own reason", "قصير" in out)
+
+    got, _ = settings_token(GOOD_TOKEN)
+    yes("and a real token gets through", got == GOOD_TOKEN)
+finally:
+    (_setup.load_settings, _setup.save_settings,
+     _setup.ask) = _real_load3, _real_save3, _real_ask3
+
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")
 sys.exit(1 if FAIL else 0)
