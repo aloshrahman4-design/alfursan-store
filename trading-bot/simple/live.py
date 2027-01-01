@@ -2,6 +2,7 @@
 
     python live.py --dry      # the whole thing, with a pretend broker
     python live.py --live     # MetaTrader 5
+    python live.py --live --console   # no Telegram: type the commands here
 
 Needs two things in the environment, never in the file and never in the repo:
 
@@ -13,6 +14,12 @@ replies with the id and refuses to do anything else until you set it. An open
 trading switch is not a switch.
 
 It connects, reports the account, and then WAITS. It places nothing until /on.
+
+With --console there is no Telegram at all: the same commands are typed into
+this window. The owner's network times out on api.telegram.org while the phone
+app works fine, which is normal where the Bot API is blocked but MTProto is not.
+A switch that depends on a reachable third party is not a switch, so the console
+is not a downgrade - it is the one control path that cannot be taken away.
 """
 import argparse
 import asyncio
@@ -58,20 +65,12 @@ def build_cfg(args):
     return c
 
 
-async def run(args):
-    token = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
-    if not token:
-        raise SystemExit(
-            "ماكو SIMPLE_TG_TOKEN.\n"
-            "  Windows:  set SIMPLE_TG_TOKEN=<التوكن>\n"
-            "  Linux:    export SIMPLE_TG_TOKEN=<التوكن>\n"
-            "لا تحطه داخل أي ملف.")
-    owner = os.environ.get("SIMPLE_TG_CHAT", "").strip()
-    owner = int(owner) if owner.lstrip("-").isdigit() else None
+def make_broker(args):
+    """The broker and the one-line description of where we are.
 
-    from telegram.constants import ParseMode
-    from telegram.ext import Application, CommandHandler, MessageHandler, filters
-
+    Shared by both front ends so that the Telegram path and the console path
+    cannot drift apart on which account they opened.
+    """
     cfg = build_cfg(args)
     if args.dry:
         broker = runner.DryBroker(cfg, start=args.dry_start, drift=args.drift, seed=args.seed)
@@ -93,7 +92,148 @@ async def run(args):
         where = ("تجريبي" if acct["demo"] else "🔴 *حساب حقيقي*")
         log.info(f"متصل: {where} · رصيد {acct['balance']} · {cfg.symbol} "
                  f"عقد {cfg.contract} خانات {cfg.digits}")
+    return cfg, broker, where
 
+
+CONSOLE_HELP = """الأوامر — اكتبها هنا واضغط Enter (الشرطة / اختيارية):
+
+  on        شغّله · يحط السلّم ويدير السلال
+  off       وقفه · يلغي كل أمر معلّق، ما يحط جديد
+            الصفقات المفتوحة تظل عليها وقف ويظل يديرها حتى تسكّر
+  panic     طوارئ · يسكّر كل شي فوراً ويوقف
+  status    الحساب والسلال والأوامر
+  settings  الإعدادات الحالية
+  set <اسم> <رقم>   غيّر إعداد وهو شغّال
+  log       آخر 25 سطر مما سواه
+  help      هذا
+  quit      اطلع · ما يسكّر ولا صفقة، الوقف يبقى عند الوسيط
+
+البوت يبدأ موقوف دائماً. ما يتحرك إلا لما تكتب on."""
+
+
+QUIT_NOTE = ("  طلعت. الصفقات والأوامر باقية عند الوسيط مثل ما هي.\n"
+             "  الوقف محطوط عند الوسيط، فهو شغّال حتى والبوت مطفي.")
+
+
+async def dispatch(C, line):
+    """One typed line -> (keep going?, what to print).
+
+    Everything the keyboard can reach goes through here, and it never raises.
+    That is the whole point: the only way to stop this bot in a hurry is to type
+    at it, so a command that throws must not be able to take the reader down
+    with it and leave a running bot with no switch. Returning the failure as
+    text keeps the loop alive and tells him what happened.
+
+    Separate from the I/O so it can be tested by calling it, rather than only by
+    typing at a live process and hoping the interesting case comes up.
+    """
+    try:
+        parts = line.strip().lstrip("/").split()
+        if not parts:
+            return True, None
+        cmd, rest = parts[0].lower(), parts[1:]
+        if cmd in ("quit", "exit", "q"):
+            return False, QUIT_NOTE
+        table = {"on": C.turn_on, "off": C.turn_off, "panic": C.panic,
+                 "status": C.status}
+        if cmd in table:
+            out = await table[cmd]()
+        elif cmd == "settings":
+            out = C.settings()
+        elif cmd == "set":
+            out = (C.set_value(rest[0], rest[1]) if len(rest) == 2
+                   else "الصيغة: set <اسم> <رقم> — مثال  set lot 0.02")
+        elif cmd == "log":
+            out = "\n".join(list(C.lines)[-25:]) or "ما سويت شي بعد."
+        elif cmd in ("help", "h", "?"):
+            out = CONSOLE_HELP
+        else:
+            out = f"ما أعرف «{cmd}». اكتب help."
+    except Exception as e:
+        log.exception("أمر فشل")
+        return True, f"  ⚠️  الأمر فشل: {type(e).__name__}: {e}\n  البوت لا زال شغّال."
+    if not out:
+        return True, None
+    # Markdown is for Telegram; a console just shows the asterisks.
+    return True, str(out).replace("*", "").replace("`", "")
+
+
+async def run_console(args):
+    """The same switch, driven from this window instead of Telegram.
+
+    Control holds every rule about what may happen; this only turns typed lines
+    into calls on it. Keeping one Control behind both front ends is the point -
+    a second copy of "is it allowed to trade yet" is a second copy that can be
+    wrong.
+    """
+    cfg, broker, where = make_broker(args)
+    C = ctl.Control(broker, cfg, owner_chat=0)   # 0: there is an owner, and it is
+    #                                              whoever is at this keyboard.
+
+    loop = asyncio.get_running_loop()
+
+    async def send(text):
+        # Strip the Markdown that Telegram wants and a console does not.
+        print("\n" + text.replace("*", "").replace("`", ""), flush=True)
+    C.notify = send
+
+    acct = await C._call(broker.account)
+    print()
+    print("=" * 58)
+    print(f"  وصلت. {where}".replace("*", ""))
+    if acct:
+        print(f"  رصيد {acct['balance']:,.2f}$ · رأس مال {acct['equity']:,.2f}$")
+    print(f"  {cfg.symbol} · لوت {cfg.lot} · {cfg.levels} درجات كل جهة")
+    print(f"  وقف الصفقة {cfg.stop_dollars}$ · حد الخسارة {ctl.MAX_DAY_LOSS}$")
+    print()
+    print("  🔴 موقوف. ما حطيت ولا أمر.")
+    print("  اكتب  on  للتشغيل  ·  help  للأوامر  ·  panic  للطوارئ")
+    print("=" * 58, flush=True)
+
+    async def reader():
+        # readline() blocks, so it runs off the loop. Without this the bot's own
+        # cycle would stall every time it waited for a keystroke.
+        while True:
+            try:
+                line = await loop.run_in_executor(None, sys.stdin.readline)
+            except (EOFError, OSError):
+                return
+            if line == "":                       # stdin closed
+                return
+            keep, out = await dispatch(C, line)
+            if out:
+                print("\n" + out, flush=True)
+            if not keep:
+                return
+
+    engine = asyncio.create_task(C.loop())
+    keys = asyncio.create_task(reader())
+    done, pending = await asyncio.wait({engine, keys},
+                                       return_when=asyncio.FIRST_COMPLETED)
+    for t in pending:
+        t.cancel()
+    for t in done:                               # surface a crash, never swallow it
+        if not t.cancelled() and t.exception():
+            raise t.exception()
+    return 0
+
+
+async def run(args):
+    token = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
+    if not token:
+        raise SystemExit(
+            "ماكو SIMPLE_TG_TOKEN.\n"
+            "  Windows:  set SIMPLE_TG_TOKEN=<التوكن>\n"
+            "  Linux:    export SIMPLE_TG_TOKEN=<التوكن>\n"
+            "لا تحطه داخل أي ملف.\n"
+            "أو بدون تليجرام أصلاً:  python live.py --live --console")
+    owner = os.environ.get("SIMPLE_TG_CHAT", "").strip()
+    owner = int(owner) if owner.lstrip("-").isdigit() else None
+
+    from telegram.constants import ParseMode
+    from telegram.ext import Application, CommandHandler, MessageHandler, filters
+
+    cfg, broker, where = make_broker(args)
     C = ctl.Control(broker, cfg, owner_chat=owner)
     app = Application.builder().token(token).build()
 
@@ -228,13 +368,15 @@ def main():
     p.add_argument("--dry-start", dest="dry_start", type=float, default=4130.0)
     p.add_argument("--drift", type=float, default=-0.05)
     p.add_argument("--seed", type=int, default=None)
+    p.add_argument("--console", action="store_true",
+                   help="بدون تليجرام — اكتب الأوامر بهذي النافذة")
     args = p.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
                         datefmt="%H:%M:%S")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
-        asyncio.run(run(args))
+        asyncio.run(run_console(args) if args.console else run(args))
     except KeyboardInterrupt:
         print("\nوقفت. الصفقات والأوامر باقية عند الوسيط مثل ما هي.")
     return 0

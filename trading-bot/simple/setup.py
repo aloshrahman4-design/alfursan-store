@@ -221,32 +221,74 @@ def preflight(s):
 
 
 # --- 5 ------------------------------------------------------------------------------
+def telegram_reachable(token, timeout=8):
+    """Can this machine actually talk to the Bot API right now?
+
+    The owner's phone runs Telegram fine while his laptop times out on
+    api.telegram.org, which is the normal shape of a block: the app speaks
+    MTProto over many addresses, the Bot API is plain HTTPS to one name. The
+    answer decides which switch he is offered, so it is worth the few seconds
+    rather than finding out after the bot is holding live orders.
+    """
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(
+                f"https://api.telegram.org/bot{token}/getMe", timeout=timeout) as r:
+            return bool(json.load(r).get("ok"))
+    except Exception:
+        return False
+
+
 def launch(s):
     step(5, "التشغيل")
-    say("  🔴 البوت يبدأ *موقوف*. ما يفتح ولا صفقة.")
-    say()
-    say("     افتح تليجرام وأرسل لبوتك:")
-    say("       /on      يشغّله")
-    say("       /status  يوريك كل شي")
-    say("       /off     يوقفه ويلغي الأوامر المعلّقة")
-    say("       /panic   يسكّر كل شي فوراً")
-    say()
-    if not s.get("CHAT"):
-        say("  ℹ️  أول مرة: أرسل للبوت أي رسالة، راح يرد بمعرّف محادثتك.")
-        say("     حطه بـ settings.txt بسطر  CHAT=<الرقم>  وشغّل من جديد،")
-        say("     حتى ما يرد على أي أحد غيرك.")
-        say()
-    say("  ⚠️  لا تسكّر هذي النافذة والبوت شغّال.")
-    rule()
-    say()
     env = dict(os.environ, SIMPLE_TG_TOKEN=s["TOKEN"], PYTHONIOENCODING="utf-8")
     if s.get("CHAT"):
         env["SIMPLE_TG_CHAT"] = s["CHAT"]
+
+    say("  أفحص تليجرام...")
+    console = not telegram_reachable(s["TOKEN"])
+
+    say()
+    say("  🔴 البوت يبدأ *موقوف*. ما يفتح ولا صفقة.")
+    say()
+    if console:
+        # Never silently fall back: he has to know which switch is in his hand,
+        # because it is the only way to stop a bot that is holding live orders.
+        say("  ⚠️  ما كدرت أوصل تليجرام من هذا الجهاز.")
+        say("     أغلب الظن api.telegram.org محجوب على شبكتك —")
+        say("     تطبيق تليجرام بموبايلك يشتغل ببروتوكول ثاني، فهو مو دليل.")
+        say()
+        say("  ✅ راح أشغّله بالتحكم من هذي النافذة بدل تليجرام.")
+        say("     اكتب الأمر هنا واضغط Enter:")
+        say("       on      يشغّله")
+        say("       status  يوريك كل شي")
+        say("       off     يوقفه ويلغي الأوامر المعلّقة")
+        say("       panic   يسكّر كل شي فوراً")
+        say("       help    بقية الأوامر")
+    else:
+        say("     افتح تليجرام وأرسل لبوتك:")
+        say("       /on      يشغّله")
+        say("       /status  يوريك كل شي")
+        say("       /off     يوقفه ويلغي الأوامر المعلّقة")
+        say("       /panic   يسكّر كل شي فوراً")
+        say()
+        if not s.get("CHAT"):
+            say("  ℹ️  أول مرة: أرسل للبوت أي رسالة، راح يرد بمعرّف محادثتك.")
+            say("     حطه بـ settings.txt بسطر  CHAT=<الرقم>  وشغّل من جديد،")
+            say("     حتى ما يرد على أي أحد غيرك.")
+    say()
+    say("  ⚠️  لا تسكّر هذي النافذة والبوت شغّال.")
+    rule()
+    say()
+    cmd = [sys.executable, os.path.join(HERE, "live.py"), "--live",
+           "--symbol", s.get("SYMBOL", "XAUUSD"),
+           "--lot", "0.01", "--levels", "1",
+           "--max-positions", "2", "--stop", "5"]
+    if console:
+        cmd.append("--console")
     try:
-        subprocess.run([sys.executable, os.path.join(HERE, "live.py"), "--live",
-                        "--symbol", s.get("SYMBOL", "XAUUSD"),
-                        "--lot", "0.01", "--levels", "1",
-                        "--max-positions", "2", "--stop", "5"], env=env)
+        subprocess.run(cmd, env=env)
     except KeyboardInterrupt:
         pass
     say()
