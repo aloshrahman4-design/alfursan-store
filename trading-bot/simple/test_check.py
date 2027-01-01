@@ -436,6 +436,51 @@ except Exception:
     print(); print("CRASHED - the run aborted, remaining checks never ran")
     sys.exit(1)
 
+
+# --- "timed out" is not a diagnosis -----------------------------------------
+# He watches a live account from his phone while the laptop trades, and the
+# Bot API times out there while Telegram on the phone is fine. DNS that will
+# not resolve, a connect that hangs and a handshake someone else answers each
+# need a different fix, and he acts on whatever this says - so each failure
+# has to produce its own instruction, not one generic "check your internet".
+print("\n--- the probe names the stage, and the stage names the fix ---")
+
+
+def remedy(stages):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        out = check.say_probe(stages)
+    return out, buf.getvalue()
+
+
+fix, shown = remedy([("dns", False, "gaierror")])
+yes("dns down: blames the name, not the bot", "ما ينحلّ" in fix)
+yes("and suggests a VPN", "VPN" in fix)
+no("without claiming the connection was refused", "الاتصال ما يفتح" in fix)
+
+fix, shown = remedy([("dns", True, "1.2.3.4"), ("tcp", False, "timeout")])
+yes("tcp down: calls it a network block", "حجب بالشبكة" in fix)
+yes("says plainly it is not the bot's fault", "مو مشكلة بالبوت" in fix)
+yes("and gives the proxy setting verbatim", "SIMPLE_TG_PROXY" in fix)
+yes("the passing dns stage is still shown", "1.2.3.4" in shown)
+
+fix, _ = remedy([("dns", True, "1.2.3.4"), ("tcp", True, "ok"),
+                 ("tls", False, "SSLError")])
+yes("tls down: points at interception", "في شي بالنص" in fix)
+no("and does not call it a plain block", "حجب بالشبكة" in fix)
+
+fix, _ = remedy([("dns", True, "1.2.3.4"), ("tcp", True, "ok"),
+                 ("tls", True, "cert")])
+yes("all three pass: the network is cleared", "الشبكة توصل" in fix)
+yes("so it points at the token instead", "التوكن" in fix)
+
+# The probe stops at the first failure: there is nothing to learn from a TCP
+# connect to a name that did not resolve, and a stage it never ran must not be
+# reported as passing.
+st = check.probe_telegram("no-such-host.invalid", timeout=3)
+eq("a dead name stops after dns", [s[0] for s in st], ["dns"])
+no("and that stage failed", st[0][1])
+
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")
 sys.exit(1 if FAIL else 0)

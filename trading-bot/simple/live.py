@@ -228,6 +228,28 @@ async def run_console(args):
     return 0
 
 
+def tg_proxy():
+    """The proxy the Bot API should go through, if the network needs one."""
+    return os.environ.get("SIMPLE_TG_PROXY", "").strip() or None
+
+
+def build_app(builder):
+    """Route Telegram through a proxy when one is configured.
+
+    api.telegram.org is blocked on plenty of networks while the Telegram app
+    itself works, because the app speaks MTProto over many addresses and the
+    Bot API is plain HTTPS to one name. The owner watches a live account from
+    his phone, so this is the difference between having eyes on it and not.
+    Both calls matter: polling for commands and sending alerts use separate
+    connections, and proxying only one leaves the other blocked.
+    """
+    p = tg_proxy()
+    if p:
+        log.info("تليجرام عبر بروكسي: %s", p)
+        builder = builder.proxy(p).get_updates_proxy(p)
+    return builder
+
+
 async def run(args):
     token = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
     if not token:
@@ -245,7 +267,7 @@ async def run(args):
 
     cfg, broker, where = make_broker(args)
     C = ctl.Control(broker, cfg, owner_chat=owner)
-    app = Application.builder().token(token).build()
+    app = build_app(Application.builder().token(token)).build()
 
     async def send(text):
         if C.owner:

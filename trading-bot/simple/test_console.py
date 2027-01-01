@@ -234,14 +234,21 @@ def shown(reachable):
         seen["cmd"] = cmd
         return Done()
 
+    real_ask, real_socks = _setup.ask, _setup.ensure_socks
     _setup.subprocess.run = fake_run
     _setup.telegram_reachable = lambda *a, **k: reachable
+    # launch() now offers the proxy at the moment it is needed. Leaving ask()
+    # real made this block for ever on stdin, which is how it was found.
+    _setup.ask = lambda *a, **k: ""
+    _setup.ensure_socks = lambda p: True
+    _setup.save_settings = lambda d: None
     buf = _io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
             _setup.launch({"TOKEN": "1234:TOKEN", "SYMBOL": "XAUUSD"})
     finally:
         _setup.subprocess.run, _setup.telegram_reachable = real_run, real_reach
+        _setup.ask, _setup.ensure_socks = real_ask, real_socks
     return buf.getvalue(), seen.get("cmd", [])
 
 
@@ -284,6 +291,48 @@ for word, want in (("on", False), ("on yes", True), ("/on yes", True),
     sp = Spy()
     once(_live.dispatch(sp, word))
     yes(f"`{word.strip()}` -> confirm={want}", sp.seen == [want])
+
+
+# --- the proxy is offered where it is needed, and socks is made to work ------
+# He watches a live account from his phone while the laptop trades, so a
+# blocked Bot API is not an inconvenience - it is the difference between having
+# eyes on it and not. The fix is offered at the moment it fails, not only named.
+print("\n--- a blocked Bot API offers the proxy, and says what is lost ---")
+
+out, cmd = shown(False)
+yes("it offers the proxy right there", "الصق عنوان بروكسي" in out)
+yes("shows the form to paste", "socks5://127.0.0.1:1080" in out)
+yes("says Enter is a valid answer", "اضغط Enter" in out)
+yes("and names what he loses: the phone", "ما راح تكدر تراقب من الموبايل" in out)
+yes("points at the detailed diagnosis", "report.txt" in out)
+yes("and names the usual fix", "VPN" in out)
+
+# A SOCKS proxy needs a package python-telegram-bot does not pull in, and it
+# raises only on the first send. Finding that out mid-trade is the failure.
+print("\n--- socks support is installed before it is needed ---")
+_ran = []
+_real_run, _real_say = _setup.subprocess.run, _setup.say
+_setup.subprocess.run = lambda c, **k: (_ran.append(c), Done())[1]
+_setup.say = lambda *a, **k: None
+
+
+class Done:
+    returncode = 0
+
+
+try:
+    yes("an http proxy needs nothing installed",
+        _setup.ensure_socks("http://1.2.3.4:8080") and not _ran)
+    _setup.ensure_socks("socks5://1.2.3.4:1080")
+    installed = [c for c in _ran if "install" in c]
+    if __import__("importlib.util", fromlist=["x"]).find_spec("socksio"):
+        yes("already present: nothing is installed twice", not installed)
+    else:
+        yes("a socks proxy installs the package", bool(installed))
+        yes("and installs the right one",
+            any("httpx[socks]" in str(c) for c in installed))
+finally:
+    _setup.subprocess.run, _setup.say = _real_run, _real_say
 
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")

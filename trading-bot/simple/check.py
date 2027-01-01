@@ -284,6 +284,83 @@ def scan_for_token(token, directory):
     return hits
 
 
+def probe_telegram(host="api.telegram.org", port=443, timeout=8):
+    """Find out WHERE the Bot API connection dies, not just that it died.
+
+    "timed out" is not a diagnosis. DNS that will not resolve, a TCP connect
+    that hangs, and a TLS handshake someone else answers each need a different
+    fix, and the owner is going to act on whatever this says. So each stage is
+    tried in order and reported on its own.
+    """
+    import socket
+    import ssl
+    stages = []
+
+    try:
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+        addrs = sorted({i[4][0] for i in infos})
+        stages.append(("dns", True, "، ".join(addrs[:3])))
+    except Exception as e:
+        stages.append(("dns", False, f"{type(e).__name__}: {e}"))
+        return stages
+
+    sock = None
+    try:
+        sock = socket.create_connection((addrs[0], port), timeout=timeout)
+        stages.append(("tcp", True, f"{addrs[0]}:{port}"))
+    except Exception as e:
+        stages.append(("tcp", False, f"{type(e).__name__}: {e}"))
+        return stages
+
+    try:
+        ctx = ssl.create_default_context()
+        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+            cert = tls.getpeercert() or {}
+            names = [v for k, v in cert.get("subject", [(("", ""),)])[-1]] or ["?"]
+            issuer = "?"
+            for part in cert.get("issuer", ()):
+                for k, v in part:
+                    if k == "organizationName":
+                        issuer = v
+            stages.append(("tls", True, f"الشهادة لـ{names[0]} · من {issuer}"))
+        sock = None
+    except Exception as e:
+        stages.append(("tls", False, f"{type(e).__name__}: {e}"))
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except OSError:
+                pass
+    return stages
+
+
+def say_probe(stages):
+    """Turn the probe into the one instruction that fits what actually failed."""
+    got = {name: (good, detail) for name, good, detail in stages}
+    for name, label in (("dns", "العنوان ينحلّ"), ("tcp", "الاتصال يفتح"),
+                        ("tls", "التشفير يكتمل")):
+        if name not in got:
+            continue
+        good, detail = got[name]
+        if good:
+            ok(f"{label} — {detail}")
+        else:
+            print(f"  {BAD} {label}: لا — {detail}")
+    if "dns" in got and not got["dns"][0]:
+        return ("اسم api.telegram.org ما ينحلّ على هذا الجهاز · "
+                "يعني إما ماكو إنترنت أصلاً، أو مزوّد الإنترنت حاجب الاسم · "
+                "جرّب VPN على اللابتوب")
+    if "tcp" in got and not got["tcp"][0]:
+        return ("العنوان ينحلّ بس الاتصال ما يفتح — هذا حجب بالشبكة، مو مشكلة بالبوت · "
+                "الحل: VPN على اللابتوب، أو بروكسي للبوت بس:  "
+                "set SIMPLE_TG_PROXY=socks5://127.0.0.1:1080")
+    if "tls" in got and not got["tls"][0]:
+        return ("الاتصال يفتح بس التشفير ينكسر — في شي بالنص يفحص الاتصال · "
+                "جرّب VPN، أو شبكة ثانية مثل هوت سبوت الموبايل")
+    return ("الشبكة توصل لتليجرام — فالمشكلة بالتوكن أو بالحزمة، مو بالحجب")
+
+
 def check_telegram(directory=None):
     head("٧ · تليجرام")
     tok = os.environ.get("SIMPLE_TG_TOKEN", "").strip()
@@ -295,8 +372,20 @@ def check_telegram(directory=None):
     if ":" not in tok or len(tok) < 20:
         bad("شكل التوكن غلط", "لازم يكون مثل 1234567890:AAE...")
         return
+    # Test the path the bot will actually use, proxy included: a preflight that
+    # passes over a route the bot does not take is worse than no preflight.
+    prox = os.environ.get("SIMPLE_TG_PROXY", "").strip()
+    opener = urllib.request.urlopen
+    if prox:
+        ok(f"بروكسي تليجرام مضبوط: {prox}")
+        if prox.startswith("socks"):
+            warn("بروكسي socks ما أكدر أفحصه من هنا",
+                 "البوت نفسه يدعمه · إذا فشل، جرّب بروكسي http بدله")
+        else:
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({"http": prox, "https": prox})).open
     try:
-        with urllib.request.urlopen(
+        with opener(
                 f"https://api.telegram.org/bot{tok}/getMe", timeout=12) as r:
             data = json.load(r)
         if data.get("ok"):
@@ -306,8 +395,13 @@ def check_telegram(directory=None):
                 "تأكد من التوكن عند @BotFather")
             return
     except Exception as e:
-        warn(f"ما كدرت أوصل تليجرام: {e}",
-             "تأكد من الإنترنت · البوت ما راح يرسل بدونها")
+        bad(f"ما كدرت أوصل تليجرام: {e}", "")
+        # He watches from his phone while the laptop trades, so this is not a
+        # warning he can shrug off: without it he has no eyes on a live account.
+        print("      أفحص وين بالضبط ينقطع...")
+        remedy = say_probe(probe_telegram())
+        bad("تليجرام ما يوصل من هذا الجهاز", remedy)
+        return
     if not chat:
         warn("ماكو SIMPLE_TG_CHAT",
              "شغّل live.py بدونه، ابعث للبوت رسالة، يرد بالمعرّف")

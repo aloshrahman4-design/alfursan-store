@@ -22,6 +22,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(HERE, "settings.txt")     # never committed; see .gitignore
 NEEDED = [("MetaTrader5", "MetaTrader5"), ("telegram", "python-telegram-bot")]
+# A SOCKS proxy needs this too. python-telegram-bot installs without it and
+# raises only when it first tries to send, which on a live account is the worst
+# possible moment to discover a missing package, so it is installed when a SOCKS
+# proxy is configured rather than left to fail later.
+SOCKS_PKG = ("socksio", "httpx[socks]")
 
 
 def say(t=""):
@@ -221,7 +226,27 @@ def preflight(s):
 
 
 # --- 5 ------------------------------------------------------------------------------
-def telegram_reachable(token, timeout=8):
+def ensure_socks(proxy):
+    """Install the SOCKS support a socks:// proxy needs, before it is needed."""
+    if not proxy.startswith("socks"):
+        return True
+    mod, pkg = SOCKS_PKG
+    try:
+        __import__(mod)
+        return True
+    except ImportError:
+        pass
+    say(f"  بروكسي socks يحتاج {pkg} — أنصّبها...")
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg])
+    if r.returncode == 0:
+        say("  ✅ انصّبت")
+        return True
+    say(f"  ⚠️  ما كدرت أنصّب {pkg}")
+    say(f"     جرّب يدوي:  {sys.executable} -m pip install \"{pkg}\"")
+    return False
+
+
+def telegram_reachable(token, timeout=8, proxy=None):
     """Can this machine actually talk to the Bot API right now?
 
     The owner's phone runs Telegram fine while his laptop times out on
@@ -232,8 +257,17 @@ def telegram_reachable(token, timeout=8):
     """
     import json
     import urllib.request
+    opener = urllib.request.urlopen
+    if proxy and not proxy.startswith("socks"):
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy, "https": proxy})).open
+    elif proxy:
+        # urllib cannot speak SOCKS, but the bot's Telegram client can. Calling
+        # it unreachable here would push him to the console over a proxy that
+        # actually works, so the bot is given the chance to try it.
+        return True
     try:
-        with urllib.request.urlopen(
+        with opener(
                 f"https://api.telegram.org/bot{token}/getMe", timeout=timeout) as r:
             return bool(json.load(r).get("ok"))
     except Exception:
@@ -245,9 +279,32 @@ def launch(s):
     env = dict(os.environ, SIMPLE_TG_TOKEN=s["TOKEN"], PYTHONIOENCODING="utf-8")
     if s.get("CHAT"):
         env["SIMPLE_TG_CHAT"] = s["CHAT"]
+    if s.get("PROXY"):
+        env["SIMPLE_TG_PROXY"] = s["PROXY"]
+        ensure_socks(s["PROXY"])
 
     say("  أفحص تليجرام...")
-    console = not telegram_reachable(s["TOKEN"])
+    console = not telegram_reachable(s["TOKEN"], proxy=s.get("PROXY"))
+    if console:
+        # Offer the fix here rather than only naming it: he watches from his
+        # phone, so a blocked Bot API is the thing standing between him and any
+        # view of a live account. Enter is a valid answer - he may not have one.
+        say()
+        say("  🔴 تليجرام ما يوصل. إذا عندك VPN أو بروكسي، هسه وقته.")
+        say("     شغّل الـVPN بنافذة ثانية، أو الصق عنوان بروكسي.")
+        say("     مثال:  http://127.0.0.1:8080   أو   socks5://127.0.0.1:1080")
+        say("     أو اضغط Enter بس لتتجاوز وتشتغل من الكيبورد.")
+        say()
+        prox = ask("بروكسي (أو Enter): ", s.get("PROXY", ""))
+        if prox:
+            s["PROXY"] = prox
+            save_settings(s)
+            env["SIMPLE_TG_PROXY"] = prox
+            ensure_socks(prox)
+        say("  أفحص من جديد...")
+        console = not telegram_reachable(s["TOKEN"], proxy=s.get("PROXY"))
+        if not console:
+            say("  ✅ وصل! راح تكدر تراقب من الموبايل.")
 
     say()
     say("  🔴 البوت يبدأ *موقوف*. ما يفتح ولا صفقة.")
@@ -255,11 +312,23 @@ def launch(s):
     if console:
         # Never silently fall back: he has to know which switch is in his hand,
         # because it is the only way to stop a bot that is holding live orders.
-        say("  ⚠️  ما كدرت أوصل تليجرام من هذا الجهاز.")
+        say("  🔴 ما كدرت أوصل تليجرام من هذا الجهاز.")
         say("     أغلب الظن api.telegram.org محجوب على شبكتك —")
         say("     تطبيق تليجرام بموبايلك يشتغل ببروتوكول ثاني، فهو مو دليل.")
         say()
-        say("  ✅ راح أشغّله بالتحكم من هذي النافذة بدل تليجرام.")
+        # He said plainly that the laptop runs the bot and he watches from his
+        # phone. Falling back to the keyboard takes that away, so it is named as
+        # a loss, not presented as an equivalent choice.
+        say("  ⚠️  معناها *ما راح تكدر تراقب من الموبايل* — المراقبة من هذي")
+        say("     النافذة بس، ولازم تكون عند اللابتوب حتى توقفه.")
+        say()
+        say("     شوف تفصيل العطل بتقرير الفحص (report.txt) — يكلك وين")
+        say("     بالضبط ينقطع وشنو الحل.")
+        say()
+        say("     أسرع حل عادة: شغّل VPN على اللابتوب وأعد التشغيل.")
+        say("     أو بروكسي للبوت بس:  set SIMPLE_TG_PROXY=http://...")
+        say()
+        say("  ✅ لهسه راح أشغّله بالتحكم من هذي النافذة.")
         say("     اكتب الأمر هنا واضغط Enter:")
         say("       on      يشغّله  (على حساب حقيقي:  on yes)")
         say("       status  يوريك كل شي")
