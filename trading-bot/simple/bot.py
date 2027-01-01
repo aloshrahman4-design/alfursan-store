@@ -397,6 +397,57 @@ class Engine:
                              f"· وقف {stop} · مخاطرة {r}$")
 
 
+def sizing_report(spec, lot, stop_dollars):
+    """Turn one broker's instrument spec into the bot's own money terms.
+
+    The spacing defaults in Config were chosen for gold, where a dollar of price
+    is a meaningful step. Carry them to bitcoin unchanged and every rung of the
+    ladder sits inside the spread: they fill instantly, all at a loss, and the
+    basket stop fires before the idea has been tested at all. The numbers below
+    are what make that visible before an order is sent rather than after.
+    """
+    tick = 10.0 ** -spec["digits"]
+    per_price_unit = lot * spec["contract"]          # $ per 1.0 of price
+    spread_price = spec["spread"] * tick
+    lines = []
+    add = lines.append
+    add(f"  الأداة            {spec['symbol']}")
+    add(f"  حجم العقد         {spec['contract']:g}   "
+        f"(الذهب 100 أونصة · البتكوين عملة وحدة)")
+    add(f"  الخانات           {spec['digits']}   (أصغر حركة {tick:g})")
+    add(f"  اللوت             أقل {spec['min_lot']:g} · خطوة {spec['lot_step']:g} "
+        f"· أكثر {spec['max_lot']:g}")
+    add("")
+    add(f"  بلوت {lot:g}:")
+    add(f"    حركة 1.0 بالسعر  = {per_price_unit:,.4f}$")
+    if per_price_unit <= 0:
+        add("    ⚠️  ما أكدر أحسب — حجم العقد صفر")
+        return lines, None
+    add(f"    السبريد {spec['spread']} نقطة = {spread_price:g} بالسعر "
+        f"= {spread_price * per_price_unit:,.4f}$  ← تدفعها بكل صفقة")
+    min_gap = spec["stops_level"] * tick
+    add(f"    أقل وقف يسمح بيه الوسيط = {min_gap:g} بالسعر "
+        f"= {min_gap * per_price_unit:,.4f}$")
+    want = stop_dollars / per_price_unit
+    add(f"    وقف {stop_dollars:g}$ يعني مسافة {want:,.4f} بالسعر")
+    if want < min_gap:
+        add(f"    🔴 أصغر من حد الوسيط — خسارتك الحقيقية راح تكون "
+            f"{min_gap * per_price_unit:,.2f}$ مو {stop_dollars:g}$")
+    # Spacing has to be read off the spread, not copied from another instrument.
+    step = max(spread_price * 3.0, min_gap * 1.5)
+    arm = max(spread_price * per_price_unit * 2.0, 0.05)
+    add("")
+    add("  مقترح متناسب مع هذي الأداة:")
+    add(f"    --step {step:,.4f}   (٣ أضعاف السبريد، حتى الدرجة ما تولد خاسرة)")
+    add(f"    --gap  {step / 2.0:,.4f}")
+    add(f"    يحجز فوق {arm:,.2f}$   (ضعف كلفة السبريد)")
+    if spread_price * per_price_unit >= stop_dollars * 0.25:
+        add(f"    ⚠️  السبريد ياكل "
+            f"{spread_price * per_price_unit / stop_dollars * 100:.0f}% من الوقف "
+            f"— كبّر الوقف أو اختار وقت سبريد أقل")
+    return lines, {"step": step, "arm": arm, "per_price_unit": per_price_unit}
+
+
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
@@ -411,6 +462,10 @@ def main():
     ap.add_argument("--i-know-this-is-a-real-account", action="store_true")
     ap.add_argument("--list-symbols", action="store_true",
                     help="اعرض أسماء الأدوات عند وسيطك وأوقف")
+    ap.add_argument("--describe", action="store_true",
+                    help="اعرض أرقام الأداة بالفلوس (عقد، سبريد، وقف) وأوقف")
+    ap.add_argument("--lot", type=float, default=CFG.lot)
+    ap.add_argument("--stop", type=float, default=CFG.stop_dollars)
     a = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
@@ -420,6 +475,29 @@ def main():
     if a.dry:
         b = DryBroker(CFG, drift=a.drift, seed=a.seed)
         log.info("🧪 تجربة بدون وسيط — ماكو فلوس ولا اتصال")
+    elif a.describe:
+        import MetaTrader5 as mt5                      # noqa: N813
+        if not mt5.initialize():
+            raise SystemExit(f"ما كدرت أتصل بمنصة MT5: {mt5.last_error()}")
+        if not mt5.symbol_select(a.symbol, True):
+            mt5.shutdown()
+            raise SystemExit(f"ما لگيت {a.symbol} عند وسيطك. "
+                             f"جرّب:  --list-symbols --symbol {a.symbol}")
+        i = mt5.symbol_info(a.symbol)
+        if i is None:
+            mt5.shutdown()
+            raise SystemExit(f"ما كدرت أقرا {a.symbol}")
+        spec = {"symbol": i.name, "digits": int(i.digits),
+                "contract": float(i.trade_contract_size),
+                "min_lot": float(i.volume_min), "lot_step": float(i.volume_step),
+                "max_lot": float(i.volume_max),
+                "stops_level": int(i.trade_stops_level), "spread": int(i.spread)}
+        print()
+        for ln in sizing_report(spec, a.lot, a.stop)[0]:
+            print(ln)
+        print()
+        mt5.shutdown()
+        return 0
     elif a.list_symbols:
         import MetaTrader5 as mt5                      # noqa: N813
         if not mt5.initialize():

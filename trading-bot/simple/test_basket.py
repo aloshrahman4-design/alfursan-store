@@ -335,6 +335,49 @@ try:
     near("so a 10$ stop on 0.05 BTC is 200$ of price",
          B.money_to_distance(10.0, 0.05, cfg8.contract)
          if hasattr(B, "money_to_distance") else 10.0 / (0.05 * cfg8.contract), 200.0)
+    print("\n--- spacing has to come off the instrument, not off gold ---")
+    # Config's step/gap were picked for gold, where a dollar of price is a real
+    # step. Bitcoin is one coin a lot instead of a hundred ounces, so the same
+    # number is ~135x too small: every rung lands inside the spread, fills at
+    # once and at a loss, and the basket stop fires before the idea is tested.
+    gold_spec = {"symbol": "XAUUSD", "digits": 2, "contract": 100.0,
+                 "min_lot": 0.01, "lot_step": 0.01, "max_lot": 50.0,
+                 "stops_level": 0, "spread": 32}
+    btc_spec = dict(gold_spec, symbol="BTCUSD", contract=1.0, spread=4500)
+
+    g_lines, g = T.sizing_report(gold_spec, 0.01, 5.0)
+    b_lines, bt = T.sizing_report(btc_spec, 0.01, 5.0)
+    near("gold: 1.0 of price is 1$ on 0.01 lots", g["per_price_unit"], 1.0)
+    near("bitcoin: 1.0 of price is 1 cent", bt["per_price_unit"], 0.01)
+    yes("so the suggested step is far wider on bitcoin", bt["step"] > g["step"] * 50)
+    near("gold's suggestion lands near the shipped default of 1.00",
+         g["step"], 0.96)
+    yes("and the shipped default would be absurd on bitcoin",
+        bt["step"] > 100.0)
+    # The rule that makes it safe: a rung must clear the spread.
+    for name, spec, res in (("gold", gold_spec, g), ("bitcoin", btc_spec, bt)):
+        spread_price = spec["spread"] * (10 ** -spec["digits"])
+        yes(f"{name}: the step clears the spread", res["step"] > spread_price)
+
+    print("\n--- and it says so when the numbers do not work ---")
+    # A broker minimum wider than the stop asked for means the real loss is the
+    # broker's, not the one in the settings.
+    wide = dict(gold_spec, stops_level=800)          # 8.00$ of price
+    w_lines, _ = T.sizing_report(wide, 0.01, 5.0)
+    yes("a stop under the broker's floor is flagged",
+        any("أصغر من حد الوسيط" in ln for ln in w_lines))
+    yes("quoting the loss that will really be taken",
+        any("8.00$" in ln for ln in w_lines))
+    no("and a workable stop is not flagged",
+       any("أصغر من حد الوسيط" in ln for ln in g_lines))
+    yes("a spread that eats a quarter of the stop is called out",
+        any("ياكل" in ln for ln in T.sizing_report(gold_spec, 0.01, 1.0)[0]))
+    no("a spread that does not, is not",
+       any("ياكل" in ln for ln in T.sizing_report(gold_spec, 0.01, 50.0)[0]))
+    bad_spec = dict(gold_spec, contract=0.0)
+    yes("a zero contract size does not divide by zero",
+        T.sizing_report(bad_spec, 0.01, 5.0)[1] is None)
+
     del sys.modules["MetaTrader5"]
 except Exception:
     import traceback; traceback.print_exc()
