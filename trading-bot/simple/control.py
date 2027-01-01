@@ -48,7 +48,7 @@ def _fmt(x, nd=2):
 class Control:
     """The engine, a switch in front of it, and a record of what it did."""
 
-    def __init__(self, broker, cfg, owner_chat=None):
+    def __init__(self, broker, cfg, owner_chat=None, real_ok=False):
         self.b, self.cfg = broker, cfg
         self.engine = runner.Engine(broker, cfg)
         self.mode = OFF                 # nothing happens until the owner says so
@@ -66,6 +66,11 @@ class Control:
         # few failures in a row and again when the broker comes back.
         self.consec_fail = 0
         self.told_blind = False
+        # bot.py refuses a real account without an explicit flag. live.py, the
+        # one setup.py actually launches, had no such gate at all - the guard sat
+        # on the path nobody takes and was missing from the path everyone takes.
+        # It belongs here so both front ends inherit it and cannot drift apart.
+        self.real_ok = real_ok
         self.notify = None              # set by main(): an async callable
 
     # --- the record -------------------------------------------------------------
@@ -82,10 +87,37 @@ class Control:
                 log.warning(f"ما كدرت أرسل للتليجرام: {e}")   # message stop trading
 
     # --- the switch -------------------------------------------------------------
-    async def turn_on(self):
+    async def turn_on(self, confirm=False):
+        """Start placing orders. On a real account, only on a second, explicit word.
+
+        The first `on` against real money answers with the account, the balance
+        and what the bot is about to risk, and does nothing. Saying it twice is
+        not bureaucracy: `on` is three letters and the difference between a
+        rehearsal and his own savings is invisible from the keyboard.
+        """
         async with self.lock:
             if self.mode == ON:
                 return "شغّال أصلاً."
+            if not self.real_ok:
+                acct = await self._call(self.b.account)
+                if acct is None:
+                    return ("❌ ما كدرت أقرا الحساب، فما راح أشغّل.\n"
+                            "تأكد المنصة مفتوحة ومسجّل دخول، وجرّب مرة ثانية.")
+                if not acct.get("demo"):
+                    if not confirm:
+                        self.note("طلبت تأكيد — حساب حقيقي")
+                        return (
+                            "🔴 *هذا حساب حقيقي — فلوسك الحقيقية.*\n"
+                            f"• رقم `{acct.get('login', '؟')}` · "
+                            f"رصيد `{acct.get('balance', 0):,.2f}$`\n"
+                            f"• {self.cfg.symbol} · لوت `{self.cfg.lot}` · "
+                            f"`{self.cfg.levels}` درجات كل جهة\n"
+                            f"• وقف الصفقة `{self.cfg.stop_dollars}$` · "
+                            f"حد الخسارة `{MAX_DAY_LOSS}$`\n\n"
+                            "ما شغّلت شي. إذا متأكد، أرسل:\n"
+                            "`on yes`")
+                    self.note("المالك أكّد التشغيل على حساب حقيقي")
+                self.real_ok = True
             self.mode = ON
             self.halt_reason = None
             self.note("شغّلني المالك")

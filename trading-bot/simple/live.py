@@ -36,6 +36,7 @@ log = logging.getLogger("live")
 HELP = """*البوت المبسّط*
 
 `/on` — شغّله. يحط السلّم ويدير السلال
+`/on yes` — نفس الشي، بس يأكّد التشغيل على حساب *حقيقي*
 `/off` — *وقفه.* يلغي كل أمر معلّق، ما يحط جديد.
          الصفقات المفتوحة تظل عليها وقف ويظل يديرها حتى تسكّر
 `/panic` — *طوارئ.* يسكّر كل شي فوراً ويوقف
@@ -45,7 +46,9 @@ HELP = """*البوت المبسّط*
 `/log` — آخر 25 سطر مما سواه
 `/help` — هذا
 
-البوت يبدأ *موقوف* دائماً. ما يتحرك إلا لما تضغط `/on`."""
+البوت يبدأ *موقوف* دائماً. ما يتحرك إلا لما تضغط `/on`.
+وعلى حساب *حقيقي*، أول `/on` يوريك الحساب والرصيد وما يشغّل شي —
+لازم `/on yes` حتى يبدي فعلاً."""
 
 
 def build_cfg(args):
@@ -98,6 +101,7 @@ def make_broker(args):
 CONSOLE_HELP = """الأوامر — اكتبها هنا واضغط Enter (الشرطة / اختيارية):
 
   on        شغّله · يحط السلّم ويدير السلال
+  on yes    نفس الشي، بس يأكّد التشغيل على حساب حقيقي
   off       وقفه · يلغي كل أمر معلّق، ما يحط جديد
             الصفقات المفتوحة تظل عليها وقف ويظل يديرها حتى تسكّر
   panic     طوارئ · يسكّر كل شي فوراً ويوقف
@@ -108,7 +112,9 @@ CONSOLE_HELP = """الأوامر — اكتبها هنا واضغط Enter (ال�
   help      هذا
   quit      اطلع · ما يسكّر ولا صفقة، الوقف يبقى عند الوسيط
 
-البوت يبدأ موقوف دائماً. ما يتحرك إلا لما تكتب on."""
+البوت يبدأ موقوف دائماً. ما يتحرك إلا لما تكتب on.
+وعلى حساب حقيقي، أول on يوريك الحساب والرصيد وما يشغّل شي —
+لازم تكتب  on yes  حتى يبدي فعلاً."""
 
 
 QUIT_NOTE = ("  طلعت. الصفقات والأوامر باقية عند الوسيط مثل ما هي.\n"
@@ -134,10 +140,14 @@ async def dispatch(C, line):
         cmd, rest = parts[0].lower(), parts[1:]
         if cmd in ("quit", "exit", "q"):
             return False, QUIT_NOTE
-        table = {"on": C.turn_on, "off": C.turn_off, "panic": C.panic,
-                 "status": C.status}
-        if cmd in table:
-            out = await table[cmd]()
+        if cmd == "on":
+            # `on yes` is the confirmation a real account demands. Anything else
+            # after `on` is ignored rather than guessed at.
+            out = await C.turn_on(confirm=bool(rest) and rest[0].lower()
+                                  in ("yes", "y", "نعم", "اي", "ايه"))
+        elif cmd in ("off", "panic", "status"):
+            out = await {"off": C.turn_off, "panic": C.panic,
+                         "status": C.status}[cmd]()
         elif cmd == "settings":
             out = C.settings()
         elif cmd == "set":
@@ -266,11 +276,11 @@ async def run(args):
 
     @guard
     async def c_on(u, x):
-        if not args.dry:
-            a = await C._call(broker.account)
-            if a and not a.get("demo"):
-                log.warning("شغّال على حساب حقيقي بأمر المالك")
-        return await C.turn_on()
+        # Control holds the real-account gate; the front end only carries the
+        # word through, so Telegram and the console cannot disagree about it.
+        return await C.turn_on(
+            confirm=bool(x.args) and x.args[0].lower()
+            in ("yes", "y", "نعم", "اي", "ايه"))
 
     @guard
     async def c_off(u, x):

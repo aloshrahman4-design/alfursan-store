@@ -122,7 +122,7 @@ class Boom:
     def _raise(self):
         raise RuntimeError("الوسيط انقطع")
 
-    async def turn_on(self):
+    async def turn_on(self, confirm=False):
         self._raise()
 
     async def turn_off(self):
@@ -258,6 +258,32 @@ yes("reachable: it points at Telegram", "افتح تليجرام" in out)
 no("and does not pass --console", "--console" in cmd)
 no("nor claims Telegram is unreachable", "ما كدرت أوصل تليجرام" in out)
 yes("either way the bot starts stopped", "موقوف" in out)
+
+
+# --- the confirmation word has to survive the front end ---------------------
+# Control holds the real-account gate. If the console swallowed the word, the
+# gate would be unreachable from the keyboard and he could never start at all;
+# if it sent confirm=True for a bare `on`, the gate would not exist.
+print("\n--- `on yes` reaches Control, a bare `on` does not ---")
+
+
+class Spy:
+    lines = []
+
+    def __init__(self):
+        self.seen = []
+
+    async def turn_on(self, confirm=False):
+        self.seen.append(confirm)
+        return "ok"
+
+
+for word, want in (("on", False), ("on yes", True), ("/on yes", True),
+                   ("on y", True), ("on نعم", True), ("ON YES", True),
+                   ("on maybe", False), ("on ", False)):
+    sp = Spy()
+    once(_live.dispatch(sp, word))
+    yes(f"`{word.strip()}` -> confirm={want}", sp.seen == [want])
 
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")

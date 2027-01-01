@@ -221,6 +221,72 @@ except Exception:
     print(); print("CRASHED - the run aborted, remaining checks never ran")
     sys.exit(1)
 
+
+print("\n--- real money takes a second word, demo does not ---")
+# bot.py refuses a real account without an explicit flag; live.py, the one
+# setup.py actually launches, had no gate at all. The guard sat on the path
+# nobody takes. It lives in Control now so both front ends inherit it.
+class Acct:
+    def __init__(self, demo=True, readable=True):
+        self.demo, self.readable = demo, readable
+
+    def account(self):
+        if not self.readable:
+            return None
+        return {"demo": self.demo, "login": 35989937,
+                "balance": 212.34, "equity": 210.0}
+
+    def get_price(self):
+        return {"bid": 3570.0, "ask": 3570.3}
+
+    def get_positions(self):
+        return []
+
+    def get_orders(self):
+        return []
+
+gcfg = B.Config(symbol="XAUUSD", lot=0.01, levels=1, stop_dollars=5.0)
+
+K = C.Control(Acct(demo=True), gcfg, owner_chat=0)
+out = R(K.turn_on())
+eq("a demo account starts on the first word", K.mode, C.ON)
+yes("and says so", "شغّال" in out)
+
+K = C.Control(Acct(demo=False), gcfg, owner_chat=0)
+out = R(K.turn_on())
+eq("a real account does NOT start on the first word", K.mode, C.OFF)
+yes("it says the money is real", "حساب حقيقي" in out)
+yes("names the account", "35989937" in out)
+yes("and the balance at stake", "212.34" in out)
+yes("shows the lot it would trade", "0.01" in out)
+yes("and the per-trade stop", "5.0" in out)
+yes("states plainly that nothing was started", "ما شغّلت شي" in out)
+yes("and gives the exact word that would", "on yes" in out)
+out = R(K.turn_on(confirm=True))
+eq("the confirmed word starts it", K.mode, C.ON)
+yes("and that is recorded", any("أكّد" in ln for ln in K.lines))
+
+# Confirming once is enough for the rest of the session: off then on again
+# must not re-ask, or the owner learns to type `on yes` without reading it.
+R(K.turn_off())
+eq("off still stops it", K.mode, C.OFF)
+R(K.turn_on())
+eq("and a plain on works again after confirming once", K.mode, C.ON)
+
+# A broker it cannot read is not a demo account.
+K = C.Control(Acct(readable=False), gcfg, owner_chat=0)
+out = R(K.turn_on())
+eq("an unreadable account does not start", K.mode, C.OFF)
+yes("and says why", "ما كدرت أقرا الحساب" in out)
+no("without claiming it is real", "حساب حقيقي" in out)
+
+# The pre-confirmed path, for an unattended run that was set up knowingly.
+K = C.Control(Acct(demo=False), gcfg, owner_chat=0, real_ok=True)
+R(K.turn_on())
+eq("real_ok=True skips the question", K.mode, C.ON)
+
+
+
 print()
 print("ALL PASS" if FAIL == 0 else f"{FAIL} FAILED")
 sys.exit(1 if FAIL else 0)
